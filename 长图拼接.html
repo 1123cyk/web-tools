@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>长图拼接</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=number],input[type=color],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:var(--mono);font-size:13px;outline:none}
+input[type=color]{width:48px;height:36px;padding:2px;cursor:pointer}
+input[type=number]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+label.chk{display:inline-flex;align-items:center;gap:6px;color:var(--text2);font-size:13px;white-space:nowrap}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+button.sm{padding:4px 8px;font-size:11.5px;border-radius:7px}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:30px 18px;text-align:center;color:var(--text2);cursor:pointer;background:var(--bg);transition:.18s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.drop b{display:block;margin-bottom:6px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.thumb{position:relative;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.thumb img{width:100%;height:90px;object-fit:contain;background:var(--card);border-radius:6px}
+.thumb .nm{font-size:11px;color:var(--muted);margin:6px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb .ops{display:flex;gap:4px;justify-content:flex-end}
+.stage{text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+canvas{max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto;box-shadow:0 6px 20px -14px rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>长图拼接</em></h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>添加图片（顺序即拼接顺序）</h2>
+    <div class="drop" id="drop"><b>点击选择多张图片，或拖到这里</b><span class="muted">按添加顺序从上到下拼接</span></div>
+    <input type="file" id="files" accept="image/*" multiple hidden>
+  </div>
+
+  <div class="card">
+    <h2>拼图设置</h2>
+    <div class="row">
+      <label class="chk">统一宽度 <input id="w" type="number" value="0" min="0" step="50" style="width:100px"></label>
+      <span class="muted">0 = 取最宽一张</span>
+      <label class="chk">间距 <input id="gap" type="number" value="0" min="0" max="300" style="width:80px">px</label>
+      <label class="chk">外边距 <input id="pad" type="number" value="0" min="0" max="300" style="width:80px">px</label>
+      <label class="chk">背景 <input id="bgc" type="color" value="#ffffff"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>图片列表 <span class="muted" id="cnt"></span></h2>
+    <div class="list" id="list"><p class="tip">还没有图片</p></div>
+  </div>
+
+  <div class="card">
+    <h2>预览与导出</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button class="primary" id="gen">生成拼接图</button>
+      <button id="save">下载 PNG</button>
+      <span class="muted" id="info">—</span>
+    </div>
+    <div class="stage"><canvas id="cv" width="600" height="300"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">所有图片按统一宽度等比缩放后纵向排列，间距与外边距以像素计；导出为 PNG，保留拼接后的真实像素尺寸。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+function toast(msg){ var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1500); }
+
+var items = [];   // {img, url, name}
+var cv = $('cv'), ctx = cv.getContext('2d');
+
+function renderList(){
+  if (!items.length){ $('list').innerHTML = '<p class="tip">还没有图片</p>'; $('cnt').textContent = ''; return; }
+  var html = '';
+  for (var i = 0; i < items.length; i++){
+    html += '<div class="thumb">' +
+      '<img src="' + items[i].url + '" alt="">' +
+      '<div class="nm">' + (i + 1) + '. ' + items[i].name + '</div>' +
+      '<div class="ops">' +
+        '<button class="sm" data-up="' + i + '">↑</button>' +
+        '<button class="sm" data-down="' + i + '">↓</button>' +
+        '<button class="sm" data-del="' + i + '">✕</button>' +
+      '</div></div>';
+  }
+  $('list').innerHTML = html;
+  $('cnt').textContent = '（' + items.length + ' 张）';
+
+  var ups = $('list').querySelectorAll('button[data-up]');
+  var downs = $('list').querySelectorAll('button[data-down]');
+  var dels = $('list').querySelectorAll('button[data-del]');
+  for (var j = 0; j < ups.length; j++){
+    ups[j].addEventListener('click', function(){
+      var i = +this.getAttribute('data-up');
+      if (i > 0){ var t = items[i - 1]; items[i - 1] = items[i]; items[i] = t; renderList(); }
+    });
+  }
+  for (var k = 0; k < downs.length; k++){
+    downs[k].addEventListener('click', function(){
+      var i = +this.getAttribute('data-down');
+      if (i < items.length - 1){ var t = items[i + 1]; items[i + 1] = items[i]; items[i] = t; renderList(); }
+    });
+  }
+  for (var m = 0; m < dels.length; m++){
+    dels[m].addEventListener('click', function(){
+      var i = +this.getAttribute('data-del');
+      try { URL.revokeObjectURL(items[i].url); } catch(e){}
+      items.splice(i, 1);
+      renderList();
+    });
+  }
+}
+
+function addFiles(fileList){
+  var arr = Array.prototype.slice.call(fileList).filter(function(f){ return /^image\//.test(f.type); });
+  var pending = arr.length;
+  if (!pending) return;
+  arr.forEach(function(f){
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function(){
+      items.push({ img: img, url: url, name: f.name });
+      pending--;
+      if (pending === 0){ renderList(); toast('已添加 ' + arr.length + ' 张'); }
+    };
+    img.onerror = function(){
+      pending--;
+      toast('有图片加载失败：' + f.name);
+    };
+    img.src = url;
+  });
+}
+
+function generate(){
+  if (!items.length){ toast('请先添加图片'); return; }
+  var gap = Math.max(0, parseInt($('gap').value, 10) || 0);
+  var pad = Math.max(0, parseInt($('pad').value, 10) || 0);
+  var bg = $('bgc').value;
+  var forceW = Math.max(0, parseInt($('w').value, 10) || 0);
+  var maxW = 0;
+  for (var i = 0; i < items.length; i++) maxW = Math.max(maxW, items[i].img.naturalWidth);
+  var W = forceW > 0 ? forceW : maxW;
+
+  var scaled = items.map(function(it){
+    var iw = it.img.naturalWidth, ih = it.img.naturalHeight;
+    var k = W / iw;
+    return { img: it.img, w: Math.round(iw * k), h: Math.round(ih * k) };
+  });
+
+  var totalH = pad * 2 + gap * (scaled.length - 1);
+  scaled.forEach(function(s){ totalH += s.h; });
+  totalH = Math.max(1, Math.round(totalH));
+  if (W * totalH > 120 * 1000 * 1000){
+    toast('尺寸过大，建议先降低统一宽度');
+    return;
+  }
+
+  cv.width = Math.round(W);
+  cv.height = totalH;
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  var y = pad;
+  scaled.forEach(function(s){
+    ctx.drawImage(s.img, 0, y, s.w, s.h);
+    y += s.h + gap;
+  });
+  $('info').textContent = '输出 ' + cv.width + ' × ' + cv.height + ' px（' + items.length + ' 张）';
+  toast('已生成，可下载');
+}
+
+function save(){
+  if (!items.length){ toast('请先添加图片'); return; }
+  if (!$('info').textContent || $('info').textContent === '—') generate();
+  cv.toBlob(function(blob){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'long-image.png';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    toast('已导出');
+  }, 'image/png');
+}
+
+$('drop').addEventListener('click', function(){ $('files').click(); });
+$('files').addEventListener('change', function(){ addFiles(this.files); this.value = ''; });
+['dragenter','dragover'].forEach(function(ev){ $('drop').addEventListener(ev, function(e){ e.preventDefault(); this.classList.add('over'); }); });
+['dragleave','drop'].forEach(function(ev){ $('drop').addEventListener(ev, function(e){ e.preventDefault(); this.classList.remove('over'); }); });
+$('drop').addEventListener('drop', function(e){ if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+
+$('gen').addEventListener('click', generate);
+$('save').addEventListener('click', save);
+</script>
+</body>
+</html>

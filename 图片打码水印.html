@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片打码 · 水印</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=number],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:var(--mono);font-size:13px;outline:none}
+input[type=color]{width:46px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+input[type=range]{accent-color:var(--accent)}
+select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+label.chk{display:inline-flex;align-items:center;gap:6px;color:var(--text2);font-size:13px;white-space:nowrap}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+button.on{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:34px 18px;text-align:center;color:var(--text2);cursor:pointer;background:var(--bg);transition:.18s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.drop b{display:block;margin-bottom:6px}
+.stage{text-align:center;background:var(--bg);border-radius:12px;padding:10px;border:1px solid var(--line)}
+canvas{max-width:100%;height:auto;border-radius:8px;cursor:crosshair;touch-action:none;background:#fff;display:block;margin:0 auto}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>图片打码</em> · 文字水印</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card" id="pickCard">
+    <h2>选择图片</h2>
+    <div class="drop" id="drop"><b>点击选择图片，或拖到这里</b><span class="muted">处理全在本地完成，图片不会上传</span></div>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+
+  <div id="editor" style="display:none">
+    <div class="card">
+      <h2>工具</h2>
+      <div class="row" style="margin-bottom:12px">
+        <button id="toolMosaic" class="on">马赛克笔</button>
+        <button id="toolText">文字水印</button>
+        <label class="chk">笔刷 <input id="brush" type="range" min="8" max="120" value="34" style="width:110px"></label>
+        <span class="mono muted" id="bv">34</span>
+        <button id="undo">撤销</button>
+        <button id="reset">还原</button>
+        <button class="primary" id="save">下载 PNG</button>
+      </div>
+      <div id="textPanel" style="display:none">
+        <div class="row">
+          <input id="ttext" type="text" value="水印文字" style="flex:1;min-width:160px">
+          <label class="chk">字号 <input id="tsize" type="number" value="28" min="8" max="200" style="width:70px"></label>
+          <input id="tcolor" type="color" value="#ffffff">
+          <label class="chk">不透明度 <input id="talpha" type="range" min="0.1" max="1" step="0.05" value="0.8" style="width:100px"></label>
+          <select id="tpos" style="width:120px">
+            <option value="br">右下角</option>
+            <option value="center">居中</option>
+            <option value="tile">平铺</option>
+            <option value="tl">左上角</option>
+          </select>
+          <button class="primary" id="applyText">应用水印</button>
+        </div>
+      </div>
+      <p class="tip" id="hint" style="margin-top:10px">用鼠标在图片上涂，涂过的区域会变成马赛克。</p>
+    </div>
+
+    <div class="card">
+      <h2>画布 <span class="muted" id="info"></span></h2>
+      <div class="stage"><canvas id="cv"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">马赛克为按笔刷区域实时降采样再放大；撤销最多保留 15 步。水印用画布文字绘制，导出为 PNG 会保留原图分辨率。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+function toast(msg){ var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1500); }
+
+var cv = $('cv');
+var ctx = cv.getContext('2d');
+var tmp = document.createElement('canvas');
+var history = [];
+var tool = 'mosaic';
+var painting = false;
+var lastX = 0, lastY = 0;
+var imgEl = null;
+var fileName = 'image';
+
+function pushHistory(){
+  try {
+    history.push(cv.toDataURL('image/png'));
+    if (history.length > 15) history.shift();
+  } catch(e){}
+}
+
+function loadFile(file){
+  if (!file || !/^image\//.test(file.type)){ toast('请选择图片'); return; }
+  fileName = file.name.replace(/\.[^.]+$/, '');
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){
+    imgEl = img;
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0);
+    history = [];
+    $('pickCard').style.display = 'none';
+    $('editor').style.display = '';
+    $('info').textContent = '（' + img.naturalWidth + '×' + img.naturalHeight + '）';
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = function(){ toast('图片加载失败'); };
+  img.src = url;
+}
+
+$('drop').addEventListener('click', function(){ $('file').click(); });
+$('file').addEventListener('change', function(){ loadFile(this.files[0]); this.value = ''; });
+['dragenter','dragover'].forEach(function(ev){ $('drop').addEventListener(ev, function(e){ e.preventDefault(); this.classList.add('over'); }); });
+['dragleave','drop'].forEach(function(ev){ $('drop').addEventListener(ev, function(e){ e.preventDefault(); this.classList.remove('over'); }); });
+$('drop').addEventListener('drop', function(e){ if (e.dataTransfer && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+
+function mosaicAt(x, y, r){
+  var block = Math.max(4, Math.round(r / 6));
+  var x0 = Math.max(0, Math.round(x - r));
+  var y0 = Math.max(0, Math.round(y - r));
+  var w = Math.min(cv.width - x0, r * 2);
+  var h = Math.min(cv.height - y0, r * 2);
+  if (w <= 0 || h <= 0) return;
+  var tw = Math.max(1, Math.round(w / block));
+  var th = Math.max(1, Math.round(h / block));
+  tmp.width = tw; tmp.height = th;
+  var tctx = tmp.getContext('2d');
+  tctx.clearRect(0, 0, tw, th);
+  tctx.imageSmoothingEnabled = true;
+  tctx.drawImage(cv, x0, y0, w, h, 0, 0, tw, th);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tmp, 0, 0, tw, th, x0, y0, tw * block, th * block);
+  ctx.imageSmoothingEnabled = true;
+}
+
+function pos(e){
+  var rect = cv.getBoundingClientRect();
+  var sx = cv.width / rect.width;
+  var sy = cv.height / rect.height;
+  return { x: (e.clientX - rect.left) * sx, y: (e.clientY - rect.top) * sy };
+}
+
+function brushRadius(){
+  var rect = cv.getBoundingClientRect();
+  var scale = rect.width ? cv.width / rect.width : 1;
+  return Math.max(4, parseInt($('brush').value, 10) * scale / 2);
+}
+
+cv.addEventListener('pointerdown', function(e){
+  if (tool !== 'mosaic') return;
+  painting = true;
+  cv.setPointerCapture(e.pointerId);
+  pushHistory();
+  var p = pos(e);
+  lastX = p.x; lastY = p.y;
+  mosaicAt(p.x, p.y, brushRadius());
+});
+cv.addEventListener('pointermove', function(e){
+  if (!painting || tool !== 'mosaic') return;
+  var p = pos(e);
+  var r = brushRadius();
+  var dx = p.x - lastX, dy = p.y - lastY;
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  var step = Math.max(6, r * 0.6);
+  if (dist < step) return;
+  var times = Math.ceil(dist / step);
+  for (var i = 1; i <= times; i++){
+    mosaicAt(lastX + dx * i / times, lastY + dy * i / times, r);
+  }
+  lastX = p.x; lastY = p.y;
+});
+['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+  cv.addEventListener(ev, function(){ painting = false; });
+});
+
+$('brush').addEventListener('input', function(){ $('bv').textContent = this.value; });
+
+$('toolMosaic').addEventListener('click', function(){
+  tool = 'mosaic';
+  $('toolMosaic').classList.add('on');
+  $('toolText').classList.remove('on');
+  $('textPanel').style.display = 'none';
+  cv.style.cursor = 'crosshair';
+  $('hint').textContent = '用鼠标在图片上涂，涂过的区域会变成马赛克。';
+});
+$('toolText').addEventListener('click', function(){
+  tool = 'text';
+  $('toolText').classList.add('on');
+  $('toolMosaic').classList.remove('on');
+  $('textPanel').style.display = '';
+  cv.style.cursor = 'default';
+  $('hint').textContent = '设置好文字、字号、颜色和位置，点击「应用水印」写入画布（可多次叠加）。';
+});
+
+function applyText(){
+  var text = $('ttext').value || '水印文字';
+  var size = Math.max(8, parseInt($('tsize').value, 10) || 28);
+  var color = $('tcolor').value;
+  var alpha = parseFloat($('talpha').value);
+  var posType = $('tpos').value;
+  pushHistory();
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.font = '600 ' + size + 'px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textBaseline = 'bottom';
+  var pad = Math.round(size * 0.6);
+  if (posType === 'br'){
+    var w = ctx.measureText(text).width;
+    ctx.shadowColor = 'rgba(0,0,0,.35)';
+    ctx.shadowBlur = Math.round(size * 0.15);
+    ctx.fillText(text, cv.width - w - pad, cv.height - pad);
+  } else if (posType === 'tl'){
+    ctx.textBaseline = 'top';
+    ctx.fillText(text, pad, pad);
+  } else if (posType === 'center'){
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cv.width / 2, cv.height / 2);
+  } else {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var stepX = Math.max(ctx.measureText(text).width + size * 2, size * 6);
+    var stepY = Math.max(size * 3, 60);
+    for (var y = stepY / 2; y < cv.height; y += stepY){
+      for (var x = stepX / 2; x < cv.width; x += stepX){
+        ctx.fillText(text, x, y);
+      }
+    }
+  }
+  ctx.restore();
+  toast('水印已应用');
+}
+$('applyText').addEventListener('click', applyText);
+
+$('undo').addEventListener('click', function(){
+  if (!history.length){ toast('没有可撤销的操作'); return; }
+  var data = history.pop();
+  var img = new Image();
+  img.onload = function(){
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0);
+  };
+  img.src = data;
+});
+
+$('reset').addEventListener('click', function(){
+  if (!imgEl) return;
+  pushHistory();
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(imgEl, 0, 0);
+  toast('已还原原图');
+});
+
+$('save').addEventListener('click', function(){
+  if (!imgEl){ toast('请先选择图片'); return; }
+  cv.toBlob(function(blob){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName + '-marked.png';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    toast('已导出 PNG');
+  }, 'image/png');
+});
+</script>
+</body>
+</html>
