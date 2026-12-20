@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>进制转换 · 位运算</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+textarea,input[type=text],input[type=number],input[type=color],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+textarea{min-height:92px;resize:vertical;line-height:1.65}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+label.chk{display:inline-flex;align-items:center;gap:6px;color:var(--text2);font-size:13px;cursor:pointer;white-space:nowrap}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+button.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+.out{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-family:var(--mono);font-size:13px;white-space:pre-wrap;word-break:break-all;line-height:1.7;min-height:40px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-family:var(--mono);font-size:13px;align-items:baseline}
+.kv b{color:var(--muted);font-weight:500;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>进制转换</em> · 位运算</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>数值转换</h2>
+    <div class="row" style="margin-bottom:12px">
+      <div style="flex:1;min-width:200px"><input id="val" type="text" value="255" placeholder="支持 255 / 0xFF / 0b1111 / 0o17"></div>
+      <select id="base" style="width:140px">
+        <option value="10">十进制</option>
+        <option value="16">十六进制</option>
+        <option value="2">二进制</option>
+        <option value="8">八进制</option>
+      </select>
+    </div>
+    <div class="kv" id="res"></div>
+  </div>
+
+  <div class="card">
+    <h2>位运算</h2>
+    <div class="row" style="margin-bottom:12px">
+      <input id="a" type="text" value="0b1100" style="flex:1;min-width:150px">
+      <select id="op" style="width:120px">
+        <option>AND</option><option>OR</option><option>XOR</option>
+        <option>NOT</option><option>SHL</option><option>SHR</option>
+      </select>
+      <input id="b" type="text" value="0b1010" style="flex:1;min-width:150px">
+    </div>
+    <div class="out" id="opOut">—</div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">输入支持十进制、<span class="mono">0x</span> 十六进制、<span class="mono">0b</span> 二进制、<span class="mono">0o</span> 八进制前缀。<br>
+    计算基于 BigInt，任意精度、不会溢出；NOT 为按位取反（结果是负数），SHL / SHR 的位移量取右侧输入值。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+
+function parseBig(s){
+  s = String(s == null ? '' : s).trim();
+  if(!s) return null;
+  var neg = s.charAt(0) === '-';
+  if(neg) s = s.slice(1);
+  var n = null;
+  if(/^0x[0-9a-f]+$/i.test(s)) n = BigInt('0x' + s.slice(2));
+  else if(/^0b[01]+$/i.test(s)) n = BigInt('0b' + s.slice(2));
+  else if(/^0o[0-7]+$/i.test(s)) n = BigInt('0o' + s.slice(2));
+  else if(/^\d+$/.test(s)) n = BigInt(s);
+  if(n === null) return null;
+  return neg ? -n : n;
+}
+
+function binGroup(n){
+  var neg = n < 0n;
+  var s = (neg ? -n : n).toString(2);
+  s = s.replace(/\B(?=(.{4})+$)/g, ' ');
+  return (neg ? '-' : '') + s;
+}
+
+function conv(){
+  var raw = $('val').value.trim();
+  var base = parseInt($('base').value, 10);
+  var n = parseBig(raw);
+  if(n === null && base === 16 && /^[0-9a-f]+$/i.test(raw)) n = BigInt('0x' + raw);
+  if(n === null && base === 2 && /^[01]+$/.test(raw)) n = BigInt('0b' + raw);
+  if(n === null && base === 8 && /^[0-7]+$/.test(raw)) n = BigInt('0o' + raw);
+  if(n === null){
+    $('res').innerHTML = '<b>结果</b><span style="color:var(--danger)">无法识别该输入</span>';
+    return;
+  }
+  var abs = n < 0n ? -n : n;
+  $('res').innerHTML =
+    '<b>十进制</b><span>' + n.toString(10) + '</span>' +
+    '<b>十六进制</b><span>0x' + n.toString(16).toUpperCase() + '</span>' +
+    '<b>八进制</b><span>0o' + n.toString(8) + '</span>' +
+    '<b>二进制</b><span>' + binGroup(n) + '</span>' +
+    '<b>位宽</b><span>' + abs.toString(2).length + ' bit' + (abs > 0n ? '（含符号需 ' + (abs.toString(2).length + 1) + ' bit）' : '') + '</span>';
+}
+
+function doOp(){
+  var a = parseBig($('a').value);
+  var b = parseBig($('b').value);
+  var op = $('op').value;
+  if(a === null){ $('opOut').textContent = '左侧输入无法识别'; return; }
+  if(op !== 'NOT' && b === null){ $('opOut').textContent = '右侧输入无法识别'; return; }
+  var r;
+  if(op === 'AND') r = a & b;
+  else if(op === 'OR') r = a | b;
+  else if(op === 'XOR') r = a ^ b;
+  else if(op === 'NOT') r = ~a;
+  else if(op === 'SHL') r = a << b;
+  else r = a >> b;
+  $('opOut').textContent =
+    op + ' 结果\n' +
+    '十进制  ' + r.toString(10) + '\n' +
+    '十六进制 0x' + r.toString(16).toUpperCase() + '\n' +
+    '二进制  ' + binGroup(r);
+}
+
+$('val').addEventListener('input', conv);
+$('base').addEventListener('change', conv);
+['a','b'].forEach(function(id){ $(id).addEventListener('input', doOp); });
+$('op').addEventListener('change', doOp);
+conv(); doOp();
+</script>
+</body>
+</html>

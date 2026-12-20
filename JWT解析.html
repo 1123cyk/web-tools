@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JWT 解析</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+textarea,input[type=text]{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+textarea{min-height:100px;resize:vertical;line-height:1.7}
+textarea:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.sm{padding:4px 9px;font-size:11.5px;border-radius:7px}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.out{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;word-break:break-all;line-height:1.7;min-height:44px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.badge.ok{background:rgba(14,159,110,.15);color:var(--ok)}
+.badge.bad{background:rgba(220,38,38,.13);color:var(--danger)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13px;align-items:baseline}
+.kv b{color:var(--muted);font-weight:500;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>JWT 解析</em></h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>Token</h2>
+    <textarea id="tok" placeholder="粘贴 JWT，例如 eyJhbGciOi..."></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="parse">解析</button>
+      <button id="sample">示例</button>
+      <button id="clear">清空</button>
+      <span id="status"></span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Header</h2>
+      <div class="out" id="hdr" style="min-height:120px">—</div>
+    </div>
+    <div class="card">
+      <h2>Payload</h2>
+      <div class="out" id="pld" style="min-height:120px">—</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>时间与声明</h2>
+    <div class="kv" id="claims"><b>状态</b><span>等待输入</span></div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">仅做本地解码，<b>不验证签名</b>，请勿把 token 当成已通过校验的凭证。Base64URL 解码失败时通常是 token 被截断或粘贴时多了换行。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+function toast(msg){ var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1400); }
+
+function b64urlToText(str){
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  var bin = atob(str);
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+function fmtTime(sec){
+  var d = new Date(sec * 1000);
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+         p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function dur(sec){
+  var s = Math.abs(sec);
+  if (s < 60) return s + ' 秒';
+  if (s < 3600) return Math.round(s / 60) + ' 分钟';
+  if (s < 86400) return (s / 3600).toFixed(1) + ' 小时';
+  return (s / 86400).toFixed(1) + ' 天';
+}
+
+function parse(){
+  var raw = $('tok').value.trim().replace(/\s+/g, '');
+  if (!raw){
+    $('hdr').textContent = '—'; $('pld').textContent = '—';
+    $('status').innerHTML = '';
+    $('claims').innerHTML = '<b>状态</b><span>等待输入</span>';
+    return;
+  }
+  var parts = raw.split('.');
+  if (parts.length < 2){
+    $('status').innerHTML = '<span class="badge bad">格式错误</span>';
+    $('claims').innerHTML = '<b>状态</b><span>不是有效的 JWT（至少需要 header.payload）</span>';
+    return;
+  }
+  var header, payload;
+  try { header = JSON.parse(b64urlToText(parts[0])); }
+  catch(e){
+    $('status').innerHTML = '<span class="badge bad">Header 解析失败</span>';
+    $('hdr').textContent = 'Base64URL 解码或 JSON 解析失败：' + e.message;
+    return;
+  }
+  try { payload = JSON.parse(b64urlToText(parts[1])); }
+  catch(e){
+    $('status').innerHTML = '<span class="badge bad">Payload 解析失败</span>';
+    $('pld').textContent = 'Base64URL 解码或 JSON 解析失败：' + e.message;
+    return;
+  }
+  $('hdr').textContent = JSON.stringify(header, null, 2);
+  $('pld').textContent = JSON.stringify(payload, null, 2);
+
+  var now = Math.floor(Date.now() / 1000);
+  var rows = '';
+  var stateBadge = '<span class="badge ok">有效期内</span>';
+
+  if (payload.exp != null){
+    var left = payload.exp - now;
+    if (left <= 0){
+      stateBadge = '<span class="badge bad">已过期</span>';
+      rows += '<b>exp 过期时间</b><span>' + fmtTime(payload.exp) + '（已过期 ' + dur(left) + '）</span>';
+    } else {
+      rows += '<b>exp 过期时间</b><span>' + fmtTime(payload.exp) + '（还剩 ' + dur(left) + '）</span>';
+    }
+  } else {
+    rows += '<b>exp 过期时间</b><span class="muted">未设置（永不过期的 token 通常不安全）</span>';
+  }
+  if (payload.nbf != null){
+    if (payload.nbf > now){
+      stateBadge = '<span class="badge bad">尚未生效</span>';
+      rows += '<b>nbf 生效时间</b><span>' + fmtTime(payload.nbf) + '（还需等 ' + dur(payload.nbf - now) + '）</span>';
+    } else {
+      rows += '<b>nbf 生效时间</b><span>' + fmtTime(payload.nbf) + '</span>';
+    }
+  }
+  if (payload.iat != null) rows += '<b>iat 签发时间</b><span>' + fmtTime(payload.iat) + '（' + dur(now - payload.iat) + '前）</span>';
+  if (payload.iss != null) rows += '<b>iss 签发者</b><span>' + payload.iss + '</span>';
+  if (payload.sub != null) rows += '<b>sub 主体</b><span>' + payload.sub + '</span>';
+  if (payload.aud != null) rows += '<b>aud 受众</b><span>' + (Array.isArray(payload.aud) ? payload.aud.join(', ') : payload.aud) + '</span>';
+  if (payload.jti != null) rows += '<b>jti 编号</b><span>' + payload.jti + '</span>';
+  if (payload.scope != null) rows += '<b>scope 权限</b><span>' + payload.scope + '</span>';
+
+  rows += '<b>签名段</b><span>' + (parts.length === 3 ? parts[2].length + ' 字符（未验证）' : '<span style="color:var(--danger)">缺失（unsigned）</span>') + '</span>';
+
+  $('status').innerHTML = stateBadge;
+  $('claims').innerHTML = '<b>状态</b><span>' + stateBadge + '</span>' + rows;
+}
+
+$('parse').addEventListener('click', parse);
+$('tok').addEventListener('input', parse);
+$('clear').addEventListener('click', function(){ $('tok').value = ''; parse(); });
+$('sample').addEventListener('click', function(){
+  $('tok').value = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjE5MTYyMzkwMjJ9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+  parse();
+});
+parse();
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSV ⇄ JSON 转换</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+textarea,input[type=text],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:12.5px;outline:none;width:100%}
+textarea{min-height:150px;resize:vertical;line-height:1.7}
+textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+label.chk{display:inline-flex;align-items:center;gap:6px;color:var(--text2);font-size:13px;cursor:pointer;white-space:nowrap}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+button.sm{padding:4px 9px;font-size:11.5px;border-radius:7px}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+th{background:var(--soft);color:var(--text2);font-weight:600}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>CSV</em> ⇄ <em>JSON</em></h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>选项</h2>
+    <div class="row">
+      <select id="mode" style="width:170px">
+        <option value="c2j">CSV → JSON</option>
+        <option value="j2c">JSON → CSV</option>
+      </select>
+      <select id="delim" style="width:150px">
+        <option value=",">逗号 ,</option>
+        <option value=";">分号 ;</option>
+        <option value="\t">制表符 Tab</option>
+        <option value="|">竖线 |</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="header" checked> 首行为表头</label>
+      <label class="chk"><input type="checkbox" id="pretty" checked> JSON 缩进</label>
+      <button class="primary" id="run">转换</button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2 id="inTitle">输入 CSV</h2>
+      <textarea id="inp">name,age,city
+张三,28,衡水
+李四,34,北京
+"王, 五",22,上海</textarea>
+    </div>
+    <div class="card">
+      <h2 id="outTitle">输出 JSON</h2>
+      <textarea id="outp" readonly></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="copy">复制结果</button>
+        <button id="swap">结果用作输入</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>预览（前 8 行）</h2>
+    <div id="preview" class="muted">—</div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">CSV 解析支持双引号包裹的字段、字段内逗号与换行、<span class="mono">""</span> 转义。<br>
+    JSON → CSV 时，输入可以是对象数组（推荐），取并集作为表头；含逗号、引号、换行的值会自动加引号。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+function toast(msg){ var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1500); }
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast('已复制'); }, function(){ toast('复制失败'); });
+  }
+}
+
+function parseCSV(text, delim){
+  var rows = [], row = [], cur = '', q = false;
+  for (var i = 0; i < text.length; i++){
+    var c = text.charAt(i);
+    if (q){
+      if (c === '"'){
+        if (text.charAt(i + 1) === '"'){ cur += '"'; i++; }
+        else q = false;
+      } else cur += c;
+    } else {
+      if (c === '"') q = true;
+      else if (c === delim){ row.push(cur); cur = ''; }
+      else if (c === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if (c === '\r'){ /* skip */ }
+      else cur += c;
+    }
+  }
+  if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return !(r.length === 1 && r[0].trim() === ''); });
+}
+
+function csvEscape(v, delim){
+  v = v == null ? '' : String(v);
+  if (v.indexOf('"') >= 0 || v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0 || v.indexOf(delim) >= 0){
+    return '"' + v.replace(/"/g, '""') + '"';
+  }
+  return v;
+}
+
+function renderPreview(rows){
+  if (!rows || !rows.length){ $('preview').textContent = '—'; return; }
+  var max = Math.min(rows.length, 8);
+  var html = '<table>';
+  for (var i = 0; i < max; i++){
+    html += '<tr>';
+    for (var j = 0; j < rows[i].length; j++){
+      var tag = i === 0 ? 'th' : 'td';
+      html += '<' + tag + '>' + String(rows[i][j] == null ? '' : rows[i][j])
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</' + tag + '>';
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  $('preview').innerHTML = html;
+}
+
+function run(){
+  var mode = $('mode').value;
+  var delim = $('delim').value === '\\t' ? '\t' : $('delim').value;
+  var useHeader = $('header').checked;
+  var pretty = $('pretty').checked;
+  var text = $('inp').value;
+
+  if (!text.trim()){
+    $('outp').value = '';
+    $('preview').innerHTML = '<span class="muted">—</span>';
+    return;
+  }
+
+  try {
+    if (mode === 'c2j'){
+      var rows = parseCSV(text, delim);
+      if (!rows.length) throw new Error('没有可解析的数据行');
+      var data;
+      if (useHeader){
+        var head = rows[0];
+        data = rows.slice(1).map(function(r){
+          var o = {};
+          for (var i = 0; i < head.length; i++) o[head[i]] = r[i] == null ? '' : r[i];
+          return o;
+        });
+      } else {
+        data = rows;
+      }
+      $('outp').value = JSON.stringify(data, null, pretty ? 2 : 0);
+      renderPreview(rows);
+    } else {
+      var obj = JSON.parse(text);
+      if (!Array.isArray(obj)) obj = [obj];
+      var heads = [];
+      obj.forEach(function(item){
+        var keys = Array.isArray(item) ? item.map(function(_, i){ return '列' + (i + 1); }) : Object.keys(item || {});
+        keys.forEach(function(k){ if (heads.indexOf(k) < 0) heads.push(k); });
+      });
+      var lines = [];
+      if (useHeader) lines.push(heads.map(function(h){ return csvEscape(h, delim); }).join(delim));
+      obj.forEach(function(item){
+        var vals = heads.map(function(h, i){
+          if (Array.isArray(item)) return csvEscape(item[i], delim);
+          return csvEscape(item && item[h] != null ? item[h] : '', delim);
+        });
+        lines.push(vals.join(delim));
+      });
+      $('outp').value = lines.join('\n');
+      renderPreview([heads].concat(obj.slice(0, 7).map(function(item){
+        if (Array.isArray(item)) return item;
+        return heads.map(function(h){ return item && item[h] != null ? item[h] : ''; });
+      })));
+    }
+  } catch(e){
+    $('outp').value = '转换失败：' + e.message;
+    $('preview').innerHTML = '<span class="muted">—</span>';
+  }
+}
+
+function syncLabels(){
+  var c2j = $('mode').value === 'c2j';
+  $('inTitle').textContent = c2j ? '输入 CSV' : '输入 JSON';
+  $('outTitle').textContent = c2j ? '输出 JSON' : '输出 CSV';
+}
+
+$('run').addEventListener('click', run);
+$('mode').addEventListener('change', function(){ syncLabels(); run(); });
+$('delim').addEventListener('change', run);
+$('header').addEventListener('change', run);
+$('pretty').addEventListener('change', run);
+$('inp').addEventListener('input', run);
+$('copy').addEventListener('click', function(){ copyText($('outp').value); });
+$('swap').addEventListener('click', function(){
+  if (!$('outp').value) return;
+  var v = $('outp').value;
+  $('mode').value = $('mode').value === 'c2j' ? 'j2c' : 'c2j';
+  syncLabels();
+  $('inp').value = v;
+  run();
+});
+
+syncLabels();
+run();
+</script>
+</body>
+</html>

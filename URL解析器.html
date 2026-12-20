@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>URL 解析器</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+textarea,input[type=text]{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+textarea{min-height:84px;resize:vertical;line-height:1.7}
+textarea:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+button.sm{padding:4px 9px;font-size:11.5px;border-radius:7px}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.out{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;word-break:break-all;line-height:1.7;min-height:44px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-size:13px;align-items:baseline}
+.kv b{color:var(--muted);font-weight:500;white-space:nowrap}
+.param{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-bottom:8px;align-items:center}
+.param input{padding:6px 10px;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>URL 解析器</em></h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>原始 URL</h2>
+    <textarea id="src" placeholder="https://example.com/path?a=1&b=中文#hash">https://example.com:8443/api/search?q=文字编码&page=2&sort=desc#result</textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="parse">解析</button>
+      <span class="muted" id="msg">—</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>组成部分</h2>
+    <div class="kv" id="parts"><b>提示</b><span class="muted">输入后自动解析</span></div>
+  </div>
+
+  <div class="card">
+    <h2>查询参数（可编辑）</h2>
+    <div id="params"></div>
+    <div class="row" style="margin-top:6px">
+      <button id="add">＋ 添加参数</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>重建后的 URL</h2>
+    <div class="out" id="rebuilt">—</div>
+    <div class="row" style="margin-top:10px">
+      <button id="copyUrl">复制</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>编码 / 解码</h2>
+    <textarea id="ed" placeholder="要编码或解码的文本"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="enc">encodeURIComponent</button>
+      <button id="dec">decodeURIComponent</button>
+      <button id="edcopy">复制结果</button>
+      <button id="edclear">清空</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+function toast(msg){ var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1400); }
+function copyText(text){
+  if(!text) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast('已复制'); }, function(){ toast('复制失败'); });
+  }
+}
+
+var current = null;   // 解析后的 URL 对象
+var params = [];      // [{k,v}]
+
+function renderParams(){
+  var box = $('params');
+  if(!params.length){ box.innerHTML = '<p class="tip">没有查询参数</p>'; return; }
+  var html = '';
+  for (var i = 0; i < params.length; i++){
+    html += '<div class="param">' +
+      '<input type="text" data-i="' + i + '" data-f="k" value="' + esc(params[i].k) + '" placeholder="参数名">' +
+      '<input type="text" data-i="' + i + '" data-f="v" value="' + esc(params[i].v) + '" placeholder="参数值">' +
+      '<button class="sm" data-del="' + i + '">删除</button></div>';
+  }
+  box.innerHTML = html;
+
+  var ins = box.querySelectorAll('input');
+  for (var j = 0; j < ins.length; j++){
+    ins[j].addEventListener('input', function(){
+      var i = +this.getAttribute('data-i'), f = this.getAttribute('data-f');
+      params[i][f] = this.value;
+      rebuild();
+    });
+  }
+  var dels = box.querySelectorAll('button[data-del]');
+  for (var k = 0; k < dels.length; k++){
+    dels[k].addEventListener('click', function(){
+      params.splice(+this.getAttribute('data-del'), 1);
+      renderParams(); rebuild();
+    });
+  }
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+function rebuild(){
+  if(!current) return;
+  var u = new URL(current.href);
+  u.search = '';
+  var usp = new URLSearchParams();
+  for (var i = 0; i < params.length; i++){
+    if (params[i].k === '') continue;
+    usp.append(params[i].k, params[i].v);
+  }
+  var qs = usp.toString();
+  u.search = qs ? '?' + qs : '';
+  $('rebuilt').textContent = u.href;
+}
+
+function parse(){
+  var raw = $('src').value.trim();
+  if(!raw){
+    $('parts').innerHTML = '<b>提示</b><span class="muted">请输入 URL</span>';
+    $('params').innerHTML = ''; $('rebuilt').textContent = '—'; current = null; return;
+  }
+  var u = null;
+  try { u = new URL(raw); }
+  catch(e){
+    try { u = new URL('https://' + raw); $('msg').textContent = '已自动补全 https://'; }
+    catch(e2){
+      $('msg').textContent = '无法解析';
+      $('parts').innerHTML = '<b>错误</b><span style="color:var(--danger)">不是有效的 URL：' + esc(e.message) + '</span>';
+      current = null; return;
+    }
+  }
+  current = u;
+  $('parts').innerHTML =
+    '<b>协议</b><span>' + u.protocol.replace(':','') + '</span>' +
+    '<b>主机</b><span>' + u.hostname + '</span>' +
+    '<b>端口</b><span>' + (u.port || '（默认）') + '</span>' +
+    '<b>路径</b><span>' + (u.pathname || '/') + '</span>' +
+    '<b>查询串</b><span>' + (u.search || '（无）') + '</span>' +
+    '<b>锚点</b><span>' + (u.hash || '（无）') + '</span>' +
+    '<b>来源</b><span>' + u.origin + '</span>';
+
+  params = [];
+  u.searchParams.forEach(function(v, k){ params.push({ k: k, v: v }); });
+  renderParams();
+  rebuild();
+}
+
+$('parse').addEventListener('click', parse);
+$('src').addEventListener('input', parse);
+$('add').addEventListener('click', function(){
+  params.push({ k: '', v: '' });
+  renderParams();
+});
+$('copyUrl').addEventListener('click', function(){ copyText($('rebuilt').textContent); });
+
+$('enc').addEventListener('click', function(){ $('ed').value = encodeURIComponent($('ed').value); });
+$('dec').addEventListener('click', function(){
+  try { $('ed').value = decodeURIComponent($('ed').value); }
+  catch(e){ toast('解码失败：' + e.message); }
+});
+$('edcopy').addEventListener('click', function(){ copyText($('ed').value); });
+$('edclear').addEventListener('click', function(){ $('ed').value = ''; });
+
+parse();
+</script>
+</body>
+</html>

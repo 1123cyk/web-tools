@@ -28,7 +28,7 @@ body{
   font-family:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-.wrap{max-width:960px; margin:0 auto}
+.wrap{max-width:1000px; margin:0 auto}
 header{text-align:center; margin-bottom:44px}
 h1{
   margin:0 0 10px; font-size:clamp(28px,5vw,42px); letter-spacing:-.02em;
@@ -49,7 +49,8 @@ h1{
 .card:hover{transform:translateY(-3px); border-color:var(--accent); box-shadow:0 22px 46px -28px rgba(84,87,232,.55)}
 .icon{
   width:42px; height:42px; border-radius:12px; display:grid; place-items:center;
-  background:var(--soft); color:var(--accent); font-size:20px; font-weight:700;
+  background:var(--soft); color:var(--accent); font-size:18px; font-weight:700;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 h2{margin:4px 0 0; font-size:17px}
 .card p{margin:0; color:var(--text2); font-size:13.5px; line-height:1.65}
@@ -58,6 +59,7 @@ h2{margin:4px 0 0; font-size:17px}
 .card.ghost:hover{transform:none; border-color:var(--line); box-shadow:none}
 footer{margin-top:44px; text-align:center; color:var(--muted); font-size:12.5px}
 footer a{color:var(--muted)}
+.section{margin:34px 0 14px; color:var(--muted); font-size:12.5px; letter-spacing:.14em; text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -68,11 +70,64 @@ footer a{color:var(--muted)}
     <p class="meta">by <a href="https://github.com/1123cyk">1123cyk</a></p>
   </header>
 
+  <div class="section">文本与编码</div>
   <main class="grid">
-    <a class="card" href="%E6%96%87%E5%AD%97%E7%BC%96%E7%A0%81%E8%BD%AC%E6%8D%A2%E5%99%A8.html">
+    <a class="card" href="文字编码转换器.html">
       <div class="icon">⇄</div>
       <h2>文字编码转换器</h2>
       <p>文本编码与解码转换，支持 Base64、URL、Unicode 转义等常见格式，提供明暗两套主题。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+  </main>
+
+  <div class="section">开发者工具</div>
+  <main class="grid">
+    <a class="card" href="进制转换.html">
+      <div class="icon">0x</div>
+      <h2>进制转换 · 位运算</h2>
+      <p>十进制 / 十六进制 / 八进制 / 二进制互转（BigInt 任意精度），支持 AND、OR、XOR、NOT 与移位。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="UUID生成器.html">
+      <div class="icon">ID</div>
+      <h2>UUID · 随机串 · 强密码</h2>
+      <p>加密级随机源生成 UUID v4、自定义字符集随机字符串，以及带强度评估的强密码。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="哈希计算.html">
+      <div class="icon">#</div>
+      <h2>哈希计算</h2>
+      <p>一次算出 MD5、SHA-1、SHA-256 / 384 / 512，支持文本与文件，文件不离开本机。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="JWT解析.html">
+      <div class="icon">JWT</div>
+      <h2>JWT 解析</h2>
+      <p>本地解码 header / payload，展示 exp、iat、nbf、iss 等声明并提示是否过期。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="URL解析器.html">
+      <div class="icon">:/</div>
+      <h2>URL 解析器</h2>
+      <p>拆解协议、主机、端口、路径与锚点，查询参数可视化增删改，实时重建 URL。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="颜色工具.html">
+      <div class="icon">◐</div>
+      <h2>颜色工具</h2>
+      <p>HEX / RGB / HSL / HSV 互转、同色系深浅色阶、与黑白文字的 WCAG 对比度检测。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="CSV-JSON转换.html">
+      <div class="icon">⌗</div>
+      <h2>CSV ⇄ JSON</h2>
+      <p>双向转换，可选分隔符与表头，支持引号包裹字段、字段内逗号与换行，带表格预览。</p>
       <span class="go">打开工具 →</span>
     </a>
 

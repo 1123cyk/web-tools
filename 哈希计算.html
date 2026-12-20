@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>哈希计算 MD5 / SHA</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+textarea,input[type=text],input[type=number],select,input[type=file]{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+textarea{min-height:110px;resize:vertical;line-height:1.7}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+button.sm{padding:4px 9px;font-size:11.5px;border-radius:7px}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.hashrow{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.hashrow:last-child{border-bottom:none}
+.hashrow .name{color:var(--text2);font-size:12.5px;font-weight:600}
+.hashrow .val{font-family:var(--mono);font-size:12.5px;word-break:break-all;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>哈希计算</em> · MD5 / SHA</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>文本</h2>
+    <textarea id="txt" placeholder="在这里输入要计算的文本，实时计算">hello 世界</textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="calc">重新计算</button>
+      <span class="muted" id="meta">—</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>文件</h2>
+    <div class="row">
+      <input type="file" id="file" style="flex:1;min-width:220px">
+      <button id="clear">清除文件</button>
+    </div>
+    <p class="tip" style="margin-top:8px">选择文件后会覆盖文本结果，文件不离开本机。</p>
+  </div>
+
+  <div class="card">
+    <h2>结果</h2>
+    <div id="out"></div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">MD5 为纯 JS 实现（Web Crypto 不提供 MD5），SHA-1 / SHA-256 / SHA-384 / SHA-512 使用浏览器原生 <span class="mono">crypto.subtle</span>。<br>
+    MD5 与 SHA-1 已不适合用于安全场景，仅建议做校验和、去重、缓存键。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+
+function toast(msg){
+  var t = $('toast');
+  t.textContent = msg || '已复制';
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1400);
+}
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast('已复制'); }, function(){ toast('复制失败'); });
+  }
+}
+function toHex(bytes){
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += ('0' + bytes[i].toString(16)).slice(-2);
+  return s;
+}
+
+/* ---------- MD5 ---------- */
+function md5(bytes){
+  var S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,
+           5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+           4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,
+           6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  var K = new Uint32Array(64);
+  for (var i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296);
+
+  var len = bytes.length;
+  var total = (((len + 8) >> 6) + 1) * 64;
+  var buf = new Uint8Array(total);
+  buf.set(bytes);
+  buf[len] = 0x80;
+  var dv = new DataView(buf.buffer);
+  var bits = len * 8;
+  dv.setUint32(total - 8, bits >>> 0, true);
+  dv.setUint32(total - 4, Math.floor(bits / 4294967296), true);
+
+  var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  var M = new Uint32Array(16);
+
+  for (var off = 0; off < total; off += 64){
+    for (var j = 0; j < 16; j++) M[j] = dv.getUint32(off + j * 4, true);
+    var A = a0, B = b0, C = c0, D = d0, F, g, tmp;
+    for (var r = 0; r < 64; r++){
+      if (r < 16){ F = (B & C) | (~B & D); g = r; }
+      else if (r < 32){ F = (D & B) | (~D & C); g = (5 * r + 1) % 16; }
+      else if (r < 48){ F = B ^ C ^ D; g = (3 * r + 5) % 16; }
+      else { F = C ^ (B | ~D); g = (7 * r) % 16; }
+      F = (F + A + K[r] + M[g]) >>> 0;
+      A = D; D = C; C = B;
+      var sh = S[r];
+      B = (B + ((F << sh) | (F >>> (32 - sh)))) >>> 0;
+    }
+    a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+  }
+
+  var out = new Uint8Array(16);
+  var odv = new DataView(out.buffer);
+  odv.setUint32(0, a0, true); odv.setUint32(4, b0, true);
+  odv.setUint32(8, c0, true); odv.setUint32(12, d0, true);
+  return out;
+}
+
+/* ---------- 输出 ---------- */
+var NAMES = ['MD5','SHA-1','SHA-256','SHA-384','SHA-512'];
+function render(results){
+  var html = '';
+  for (var i = 0; i < results.length; i++){
+    var r = results[i];
+    html += '<div class="hashrow"><span class="name">' + r.name + '</span>' +
+            '<span class="val mono" id="v' + i + '">' + r.value + '</span>' +
+            '<button class="sm" data-copy="' + r.value + '">复制</button></div>';
+  }
+  $('out').innerHTML = html;
+  var btns = $('out').querySelectorAll('button[data-copy]');
+  for (var k = 0; k < btns.length; k++){
+    btns[k].addEventListener('click', function(){ copyText(this.getAttribute('data-copy')); });
+  }
+}
+
+function computeAll(bytes){
+  var results = [{ name: 'MD5', value: toHex(md5(bytes)) }];
+  var algos = [['SHA-1', 'SHA-1'], ['SHA-256', 'SHA-256'], ['SHA-384', 'SHA-384'], ['SHA-512', 'SHA-512']];
+  var input = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  var jobs = algos.map(function(a){
+    return crypto.subtle.digest(a[1], input).then(function(h){
+      return { name: a[0], value: toHex(new Uint8Array(h)) };
+    });
+  });
+  return Promise.all(jobs).then(function(list){ return results.concat(list); });
+}
+
+function calcFromText(){
+  if ($('file').files.length){ return; }
+  var text = $('txt').value;
+  var bytes = new TextEncoder().encode(text);
+  $('meta').textContent = text.length + ' 字符 · ' + bytes.length + ' 字节（UTF-8）';
+  computeAll(bytes).then(render);
+}
+
+$('txt').addEventListener('input', calcFromText);
+$('calc').addEventListener('click', calcFromText);
+$('file').addEventListener('change', function(){
+  var f = this.files[0];
+  if (!f){ calcFromText(); return; }
+  $('meta').textContent = f.name + ' · ' + (f.size / 1024).toFixed(1) + ' KB';
+  var fr = new FileReader();
+  fr.onload = function(){
+    var bytes = new Uint8Array(fr.result);
+    computeAll(bytes).then(render);
+  };
+  fr.readAsArrayBuffer(f);
+});
+$('clear').addEventListener('click', function(){
+  $('file').value = '';
+  calcFromText();
+});
+
+calcFromText();
+</script>
+</body>
+</html>
