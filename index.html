@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Tools · 小工具合集</title>
+<style>
+:root{
+  --bg:#f2f4fa; --card:#ffffff; --text:#141726; --text2:#4b5268; --muted:#8a91a6;
+  --line:#e4e7f1; --accent:#5457e8; --accent2:#7b61ff; --soft:#eef0ff;
+  --shadow:0 18px 40px -30px rgba(23,26,66,.55);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b0d14; --card:#141824; --text:#e9ecf6; --text2:#aab2c8; --muted:#7d859c;
+    --line:#232838; --accent:#8b8ffb; --accent2:#a78bfa; --soft:#1b2033;
+    --shadow:0 18px 40px -30px rgba(0,0,0,.9);
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; padding:56px 24px 40px;
+  background:
+    radial-gradient(900px 500px at 12% -8%, rgba(99,102,241,.20), transparent 60%),
+    radial-gradient(800px 460px at 88% 0%, rgba(56,189,248,.16), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font-family:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:960px; margin:0 auto}
+header{text-align:center; margin-bottom:44px}
+h1{
+  margin:0 0 10px; font-size:clamp(28px,5vw,42px); letter-spacing:-.02em;
+  background:linear-gradient(92deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.sub{margin:0 0 8px; color:var(--text2); font-size:15px}
+.meta{margin:0; color:var(--muted); font-size:13px}
+.meta a{color:var(--accent); text-decoration:none}
+.meta a:hover{text-decoration:underline}
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:18px}
+.card{
+  display:flex; flex-direction:column; gap:8px; padding:22px;
+  background:var(--card); border:1px solid var(--line); border-radius:16px;
+  box-shadow:var(--shadow); text-decoration:none; color:inherit;
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.card:hover{transform:translateY(-3px); border-color:var(--accent); box-shadow:0 22px 46px -28px rgba(84,87,232,.55)}
+.icon{
+  width:42px; height:42px; border-radius:12px; display:grid; place-items:center;
+  background:var(--soft); color:var(--accent); font-size:20px; font-weight:700;
+}
+h2{margin:4px 0 0; font-size:17px}
+.card p{margin:0; color:var(--text2); font-size:13.5px; line-height:1.65}
+.go{margin-top:auto; padding-top:10px; color:var(--accent); font-size:13px; font-weight:600}
+.card.ghost{border-style:dashed; box-shadow:none; opacity:.72; cursor:default}
+.card.ghost:hover{transform:none; border-color:var(--line); box-shadow:none}
+footer{margin-top:44px; text-align:center; color:var(--muted); font-size:12.5px}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Web Tools</h1>
+    <p class="sub">纯前端小工具合集 · 无需安装，打开即用</p>
+    <p class="meta">by <a href="https://github.com/1123cyk">1123cyk</a></p>
+  </header>
+
+  <main class="grid">
+    <a class="card" href="%E6%96%87%E5%AD%97%E7%BC%96%E7%A0%81%E8%BD%AC%E6%8D%A2%E5%99%A8.html">
+      <div class="icon">⇄</div>
+      <h2>文字编码转换器</h2>
+      <p>文本编码与解码转换，支持 Base64、URL、Unicode 转义等常见格式，提供明暗两套主题。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <div class="card ghost">
+      <div class="icon">＋</div>
+      <h2>更多工具</h2>
+      <p>把新的 HTML 工具放进本仓库，再在这里加一张卡片即可。</p>
+    </div>
+  </main>
+
+  <footer>托管于 GitHub Pages · <a href="https://github.com/1123cyk/web-tools">源码仓库</a></footer>
+</div>
+</body>
+</html>
