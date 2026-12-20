@@ -29,7 +29,7 @@ body{
   -webkit-font-smoothing:antialiased;
 }
 .wrap{max-width:1000px; margin:0 auto}
-header{text-align:center; margin-bottom:44px}
+header{text-align:center; margin-bottom:38px}
 h1{
   margin:0 0 10px; font-size:clamp(28px,5vw,42px); letter-spacing:-.02em;
   background:linear-gradient(92deg,var(--accent),var(--accent2));
@@ -39,6 +39,12 @@ h1{
 .meta{margin:0; color:var(--muted); font-size:13px}
 .meta a{color:var(--accent); text-decoration:none}
 .meta a:hover{text-decoration:underline}
+nav{display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:16px}
+nav a{
+  color:var(--text2); text-decoration:none; font-size:12.5px; padding:5px 12px;
+  border:1px solid var(--line); border-radius:999px; background:var(--card);
+}
+nav a:hover{color:var(--accent); border-color:var(--accent)}
 .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:18px}
 .card{
   display:flex; flex-direction:column; gap:8px; padding:22px;
@@ -60,17 +66,69 @@ h2{margin:4px 0 0; font-size:17px}
 footer{margin-top:44px; text-align:center; color:var(--muted); font-size:12.5px}
 footer a{color:var(--muted)}
 .section{margin:34px 0 14px; color:var(--muted); font-size:12.5px; letter-spacing:.14em; text-transform:uppercase}
+.section:first-of-type{margin-top:0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>Web Tools</h1>
-    <p class="sub">纯前端小工具合集 · 无需安装，打开即用</p>
-    <p class="meta">by <a href="https://github.com/1123cyk">1123cyk</a></p>
+    <p class="sub">纯前端小工具合集 · 22 个工具，无需安装，打开即用</p>
+    <p class="meta">by <a href="https://github.com/1123cyk">1123cyk</a> · 全部在本地计算，不上传数据</p>
+    <nav>
+      <a href="#life">生活计算</a>
+      <a href="#text">文本与编码</a>
+      <a href="#dev">开发者工具</a>
+      <a href="#image">图片处理</a>
+    </nav>
   </header>
 
-  <div class="section">文本与编码</div>
+  <div class="section" id="life">生活计算</div>
+  <main class="grid">
+    <a class="card" href="单位换算.html">
+      <div class="icon">⇋</div>
+      <h2>单位换算</h2>
+      <p>长度、重量、面积、体积、温度、速度、数据存储、时间八大类互转，一次看全同类单位。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="日期计算.html">
+      <div class="icon">▤</div>
+      <h2>日期计算</h2>
+      <p>两个日期相差多久、往前推几天几月、年龄与下次生日倒计时，含工作日统计。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="百分比计算.html">
+      <div class="icon">%</div>
+      <h2>百分比 · 折扣</h2>
+      <p>占比、求百分之几、涨跌幅、增减百分比，以及打折价与省了多少钱。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="房贷计算.html">
+      <div class="icon">¥</div>
+      <h2>房贷计算</h2>
+      <p>等额本息 / 等额本金对比，月供、总利息、还款总额与逐期还款计划表。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="BMI热量.html">
+      <div class="icon">◍</div>
+      <h2>BMI · 热量</h2>
+      <p>BMI 与体型判定、健康体重区间、基础代谢 BMR、每日消耗与减脂增肌热量。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="随机抽签.html">
+      <div class="icon">⚄</div>
+      <h2>随机抽签 · 骰子</h2>
+      <p>名单随机抽取（带动画、不重复），掷骰子、指定范围随机数、抛硬币。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+  </main>
+
+  <div class="section" id="text">文本与编码</div>
   <main class="grid">
     <a class="card" href="文字编码转换器.html">
       <div class="icon">⇄</div>
@@ -80,8 +138,36 @@ footer a{color:var(--muted)}
     </a>
   </main>
 
-  <div class="section">开发者工具</div>
+  <div class="section" id="dev">开发者工具</div>
   <main class="grid">
+    <a class="card" href="JSON格式化.html">
+      <div class="icon">{ }</div>
+      <h2>JSON 格式化</h2>
+      <p>格式化、压缩、键名排序、转义与去转义，报错给出行列位置，附可折叠结构树。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="时间戳转换.html">
+      <div class="icon">◷</div>
+      <h2>时间戳转换</h2>
+      <p>Unix 时间戳 ⇄ 日期，秒 / 毫秒自动识别，实时当前时间、相对时间与多时区显示。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="正则测试器.html">
+      <div class="icon">.*</div>
+      <h2>正则测试器</h2>
+      <p>实时匹配高亮、分组明细、替换预览，内置邮箱 / 手机 / 日期等常用模板。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
+    <a class="card" href="二维码生成.html">
+      <div class="icon">▣</div>
+      <h2>二维码生成</h2>
+      <p>文字、网址、WiFi、名片转二维码，可调纠错等级、尺寸、留白与配色，导出高清 PNG。</p>
+      <span class="go">打开工具 →</span>
+    </a>
+
     <a class="card" href="进制转换.html">
       <div class="icon">0x</div>
       <h2>进制转换 · 位运算</h2>
@@ -130,15 +216,9 @@ footer a{color:var(--muted)}
       <p>双向转换，可选分隔符与表头，支持引号包裹字段、字段内逗号与换行，带表格预览。</p>
       <span class="go">打开工具 →</span>
     </a>
-
-    <div class="card ghost">
-      <div class="icon">＋</div>
-      <h2>更多工具</h2>
-      <p>把新的 HTML 工具放进本仓库，再在这里加一张卡片即可。</p>
-    </div>
   </main>
 
-  <div class="section">图片处理</div>
+  <div class="section" id="image">图片处理</div>
   <main class="grid">
     <a class="card" href="图片压缩转换.html">
       <div class="icon">⇲</div>
@@ -167,6 +247,12 @@ footer a{color:var(--muted)}
       <p>多张图片纵向拼成一张长图，可调统一宽度、间距、外边距与背景色，导出 PNG。</p>
       <span class="go">打开工具 →</span>
     </a>
+
+    <div class="card ghost">
+      <div class="icon">＋</div>
+      <h2>更多工具</h2>
+      <p>把新的 HTML 工具放进本仓库，再在这里加一张卡片即可。</p>
+    </div>
   </main>
 
   <footer>托管于 GitHub Pages · <a href="https://github.com/1123cyk/web-tools">源码仓库</a></footer>

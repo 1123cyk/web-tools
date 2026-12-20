@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMI · 热量计算</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:110px}
+.field>span{font-size:12px;color:var(--muted)}
+input[type=text],input[type=number],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.stat .k{color:var(--muted);font-size:11.5px;margin-bottom:3px}
+.stat .v{font-family:var(--mono);font-size:17px;font-weight:600;word-break:break-all}
+.stat.hi{background:linear-gradient(180deg,var(--soft),transparent);border-color:var(--accent)}
+.bar{position:relative;height:12px;border-radius:999px;margin:26px 0 30px;background:linear-gradient(90deg,#60a5fa 0%,#60a5fa 20%,#34d399 20%,#34d399 50%,#fbbf24 50%,#fbbf24 76%,#f87171 76%,#f87171 100%)}
+.bar .mark{position:absolute;top:-7px;width:3px;height:26px;background:var(--text);border-radius:2px;transform:translateX(-1.5px)}
+.bar .mk{position:absolute;top:16px;transform:translateX(-50%);font-size:11px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:var(--mono);white-space:nowrap}
+.bar .lb{position:absolute;bottom:-20px;transform:translateX(-50%);font-size:11px;color:var(--muted)}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>BMI</em> · 基础代谢与每日热量</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>身体数据</h2>
+    <div class="row">
+      <div class="field" style="max-width:110px"><span>性别</span><select id="sex"><option value="m">男</option><option value="f">女</option></select></div>
+      <div class="field" style="max-width:110px"><span>年龄</span><input id="age" type="number" value="25"></div>
+      <div class="field"><span>身高 cm</span><input id="h" type="number" value="175"></div>
+      <div class="field"><span>体重 kg</span><input id="w" type="number" value="70"></div>
+      <div class="field" style="max-width:180px"><span>活动量</span>
+        <select id="act">
+          <option value="1.2">久坐（几乎不运动）</option>
+          <option value="1.375">轻度（每周 1–3 次）</option>
+          <option value="1.55" selected>中度（每周 3–5 次）</option>
+          <option value="1.725">高强度（每周 6–7 次）</option>
+          <option value="1.9">极高（体力工作 / 一天两练）</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>BMI 体质指数</h2>
+    <div class="stats" id="bmiStats"></div>
+    <div class="bar" id="bar"></div>
+    <p class="tip" id="bmiNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>基础代谢与每日消耗</h2>
+    <div class="stats" id="calStats"></div>
+    <p class="tip" style="margin-top:10px">BMR 用 Mifflin-St Jeor 公式；每日消耗 TDEE = BMR × 活动系数。目标热量为建议区间，减脂建议每周下降 0.5%–1% 体重。</p>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">
+      BMI 分类采用中国成人标准：&lt; 18.5 偏瘦，18.5–23.9 正常，24–27.9 超重，≥ 28 肥胖。<br>
+      体脂率为 Deurenberg 公式估算值，仅作参考，肌肉量大的人会明显偏高估。<br>
+      本页数据只在本地计算，不会上传。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+
+function num(id){ var v = parseFloat($(id).value); return isFinite(v) ? v : 0; }
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function f0(x){ return Math.round(x).toLocaleString('zh-CN'); }
+
+function bmiClass(b){
+  if(b < 18.5) return {name: '偏瘦', color: 'var(--warn)', pos: b / 18.5 * 20};
+  if(b < 24) return {name: '正常', color: 'var(--ok)', pos: 20 + (b - 18.5) / 5.5 * 30};
+  if(b < 28) return {name: '超重', color: 'var(--warn)', pos: 50 + (b - 24) / 4 * 26};
+  return {name: '肥胖', color: 'var(--danger)', pos: 76 + Math.min(24, (b - 28) / 6 * 24)};
+}
+
+function calc(){
+  var sex = $('sex').value, age = num('age'), h = num('h'), w = num('w'), act = parseFloat($('act').value);
+  if(!(h > 50) || !(w > 10)){
+    $('bmiStats').innerHTML = '<div class="stat"><div class="k">提示</div><div class="v">请填写身高和体重</div></div>';
+    $('calStats').innerHTML = '';
+    $('bar').innerHTML = '';
+    return;
+  }
+  var m = h / 100;
+  var bmi = w / (m * m);
+  var cls = bmiClass(bmi);
+  var lowW = 18.5 * m * m, highW = 23.9 * m * m;
+  var diff = 0, diffText = '体型在正常区间内';
+  if(w < lowW){ diff = lowW - w; diffText = '距正常下限还差 ' + f1(diff) + ' kg'; }
+  else if(w > highW){ diff = w - highW; diffText = '比正常上限超出 ' + f1(diff) + ' kg'; }
+
+  $('bmiStats').innerHTML =
+    '<div class="stat hi"><div class="k">BMI</div><div class="v">' + f1(bmi) + '</div><div class="k" style="margin:3px 0 0;color:' + cls.color + '">' + cls.name + '</div></div>' +
+    '<div class="stat"><div class="k">健康体重范围</div><div class="v">' + f1(lowW) + ' – ' + f1(highW) + '</div><div class="k" style="margin:3px 0 0">kg（BMI 18.5–23.9）</div></div>' +
+    '<div class="stat"><div class="k">体重差</div><div class="v">' + (diff ? f1(diff) + ' kg' : '0') + '</div><div class="k" style="margin:3px 0 0">' + diffText + '</div></div>';
+
+  var pos = Math.max(1, Math.min(99, cls.pos));
+  $('bar').innerHTML = '<div class="mark" style="left:' + pos + '%"></div>'
+    + '<div class="mk" style="left:' + pos + '%">' + f1(bmi) + '</div>'
+    + '<div class="lb" style="left:10%">偏瘦</div><div class="lb" style="left:35%">正常</div>'
+    + '<div class="lb" style="left:63%">超重</div><div class="lb" style="left:88%">肥胖</div>';
+  $('bmiNote').textContent = 'BMI 只反映体重与身高的比例，不区分肌肉和脂肪；运动员常见 BMI 偏高但体脂正常。';
+
+  var bmr = 10 * w + 6.25 * h - 5 * age + (sex === 'm' ? 5 : -161);
+  var tdee = bmr * act;
+  var fatPct = 1.2 * bmi + 0.23 * age - 10.8 * (sex === 'm' ? 1 : 0) - 5.4;
+  fatPct = Math.max(3, Math.min(60, fatPct));
+
+  $('calStats').innerHTML =
+    '<div class="stat"><div class="k">基础代谢 BMR</div><div class="v">' + f0(bmr) + ' kcal</div><div class="k" style="margin:3px 0 0">躺着不动的消耗</div></div>' +
+    '<div class="stat hi"><div class="k">每日消耗 TDEE</div><div class="v">' + f0(tdee) + ' kcal</div><div class="k" style="margin:3px 0 0">维持当前体重</div></div>' +
+    '<div class="stat"><div class="k">减脂（−20%）</div><div class="v">' + f0(tdee * 0.8) + ' kcal</div><div class="k" style="margin:3px 0 0">每周约 −0.5 kg</div></div>' +
+    '<div class="stat"><div class="k">增肌（+10%）</div><div class="v">' + f0(tdee * 1.1) + ' kcal</div><div class="k" style="margin:3px 0 0">配合力量训练</div></div>' +
+    '<div class="stat"><div class="k">体脂率（估算）</div><div class="v">' + f1(fatPct) + '%</div><div class="k" style="margin:3px 0 0">Deurenberg 公式</div></div>' +
+    '<div class="stat"><div class="k">蛋白质建议</div><div class="v">' + f0(w * 1.6) + ' g</div><div class="k" style="margin:3px 0 0">按 1.6 g/kg 体重</div></div>';
+}
+
+['age', 'h', 'w'].forEach(function(id){
+  $(id).addEventListener('input', calc);
+  $(id).addEventListener('change', calc);
+});
+$('sex').addEventListener('change', calc);
+$('act').addEventListener('change', calc);
+
+calc();
+</script>
+</body>
+</html>

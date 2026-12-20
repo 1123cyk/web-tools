@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日期计算</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:120px}
+.field>span{font-size:12px;color:var(--muted)}
+input[type=text],input[type=number],input[type=date],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+button.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.result{background:linear-gradient(180deg,var(--soft),transparent);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+.result .big{font-family:var(--mono);font-size:22px;font-weight:600;line-height:1.4;word-break:break-all}
+.result .sub{color:var(--muted);font-size:12px;margin-top:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-family:var(--mono);font-size:13px;align-items:baseline;margin-top:12px}
+.kv b{color:var(--muted);font-weight:500;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>日期计算</em> · 间隔 推算 年龄</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>两个日期相差多久</h2>
+    <div class="row">
+      <div class="field"><span>开始日期</span><input id="d1" type="date"></div>
+      <div class="field"><span>结束日期</span><input id="d2" type="date"></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button class="sm" id="today2">结束设为今天</button></div>
+    </div>
+    <div class="result">
+      <div class="big" id="gapBig">—</div>
+      <div class="sub" id="gapSub"></div>
+    </div>
+    <div class="kv" id="gapKv"></div>
+  </div>
+
+  <div class="card">
+    <h2>日期推算（加减）</h2>
+    <div class="row">
+      <div class="field"><span>基准日期</span><input id="d3" type="date"></div>
+      <div class="field" style="max-width:110px"><span>数量</span><input id="num" type="number" value="30" step="1"></div>
+      <div class="field" style="max-width:130px"><span>单位</span><select id="unit"><option>天</option><option>周</option><option>月</option><option>年</option><option>工作日</option></select></div>
+      <div class="field" style="max-width:110px"><span>方向</span><select id="dir"><option value="1">之后</option><option value="-1">之前</option></select></div>
+    </div>
+    <div class="result">
+      <div class="big" id="addBig">—</div>
+      <div class="sub" id="addSub"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>年龄 / 生日</h2>
+    <div class="row">
+      <div class="field"><span>出生日期</span><input id="birth" type="date"></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button class="sm" id="demoBirth">填入示例</button></div>
+    </div>
+    <div class="kv" id="ageKv"></div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">相差天数按自然日计算（不含时区、夏令时影响）；「月」「年」按日历推算，遇到月末会自动取当月最后一天（例如 1 月 31 日 + 1 个月 = 2 月 28/29 日）。工作日 = 周一至周五，不含法定节假日调整。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+var ZODIAC = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+
+function todayStr(){
+  var d = new Date();
+  return ymd(d);
+}
+function ymd(d){
+  var m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+}
+function parseDate(s){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
+  if(!m) return null;
+  var d = new Date(+m[1], +m[2] - 1, +m[3]);
+  if(isNaN(d.getTime())) return null;
+  return d;
+}
+function utcDays(d){ return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+function dayDiff(a, b){ return utcDays(b) - utcDays(a); }
+function fullDate(d){ return d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 ' + WEEK[d.getDay()]; }
+
+function workdaysBetween(a, b){
+  var sign = 1;
+  if(dayDiff(a, b) < 0){ var t = a; a = b; b = t; sign = -1; }
+  var n = 0, cur = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+  while(utcDays(cur) <= utcDays(b)){
+    var w = cur.getDay();
+    if(w !== 0 && w !== 6) n++;
+    cur.setDate(cur.getDate() + 1);
+  }
+  return n * sign;
+}
+
+function daysInMonth(y, m){ return new Date(y, m + 1, 0).getDate(); }
+
+function addUnits(d, n, unit){
+  var r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if(unit === '天'){ r.setDate(r.getDate() + n); return r; }
+  if(unit === '周'){ r.setDate(r.getDate() + n * 7); return r; }
+  if(unit === '月' || unit === '年'){
+    var total = (unit === '月') ? n : n * 12;
+    var y = d.getFullYear(), mo = d.getMonth() + total;
+    var day = d.getDate();
+    var ny = y + Math.floor(mo / 12), nm = ((mo % 12) + 12) % 12;
+    var dim = daysInMonth(ny, nm);
+    return new Date(ny, nm, Math.min(day, dim));
+  }
+  if(unit === '工作日'){
+    var step = n >= 0 ? 1 : -1, left = Math.abs(n);
+    while(left > 0){
+      r.setDate(r.getDate() + step);
+      var w = r.getDay();
+      if(w !== 0 && w !== 6) left--;
+    }
+    return r;
+  }
+  return r;
+}
+
+function calcGap(){
+  var a = parseDate($('d1').value), b = parseDate($('d2').value);
+  if(!a || !b){
+    $('gapBig').textContent = '—';
+    $('gapSub').textContent = '请选择两个日期';
+    $('gapKv').innerHTML = '';
+    return;
+  }
+  var days = dayDiff(a, b);
+  var absDays = Math.abs(days);
+  var incl = absDays + 1;
+  var weeks = absDays / 7;
+  var years = (b.getFullYear() - a.getFullYear())
+    - ((b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate())) ? 1 : 0);
+  var months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth())
+    - (b.getDate() < a.getDate() ? 1 : 0);
+  var work = workdaysBetween(a, b);
+
+  $('gapBig').textContent = absDays + ' 天';
+  $('gapSub').textContent = (days < 0 ? '（结束早于开始，结果为绝对值）' : '') + '约 ' + (absDays / 30.44).toFixed(1) + ' 个月 · 约 ' + (absDays / 365.25).toFixed(2) + ' 年';
+  $('gapKv').innerHTML =
+    '<b>天数</b><span>' + absDays + ' 天</span>' +
+    '<b>含首尾</b><span>' + incl + ' 天</span>' +
+    '<b>周数</b><span>' + weeks.toFixed(2) + ' 周（' + Math.floor(absDays / 7) + ' 周 ' + (absDays % 7) + ' 天）</span>' +
+    '<b>整月</b><span>' + Math.abs(months) + ' 个月</span>' +
+    '<b>整年</b><span>' + Math.abs(years) + ' 年</span>' +
+    '<b>工作日</b><span>' + Math.abs(work) + ' 个（周一至周五）</span>' +
+    '<b>周末</b><span>' + (absDays + 1 - Math.abs(work)) + ' 天</span>';
+}
+
+function calcAdd(){
+  var base = parseDate($('d3').value);
+  var n = parseInt($('num').value, 10);
+  if(!base || isNaN(n)){
+    $('addBig').textContent = '—';
+    $('addSub').textContent = '请选择日期并填入数量';
+    return;
+  }
+  var dir = parseInt($('dir').value, 10) || 1;
+  var unit = $('unit').value;
+  var r = addUnits(base, n * dir, unit);
+  var sign = dir > 0 ? '之后' : '之前';
+  $('addBig').textContent = fullDate(r);
+  $('addSub').textContent = base.getFullYear() + '-' + pad2(base.getMonth() + 1) + '-' + pad2(base.getDate())
+    + ' ' + sign + ' ' + Math.abs(n) + ' ' + unit + ' → ' + ymd(r)
+    + ' · 相差 ' + Math.abs(dayDiff(base, r)) + ' 天';
+}
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+function calcAge(){
+  var b = parseDate($('birth').value);
+  var kv = $('ageKv');
+  if(!b){ kv.innerHTML = '<b>提示</b><span>请选择出生日期</span>'; return; }
+  var now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if(dayDiff(b, today) < 0){ kv.innerHTML = '<b>提示</b><span>出生日期不能晚于今天</span>'; return; }
+  var y = today.getFullYear() - b.getFullYear();
+  var m = today.getMonth() - b.getMonth();
+  var d = today.getDate() - b.getDate();
+  if(d < 0){ m--; d += daysInMonth(today.getFullYear(), (today.getMonth() - 1 + 12) % 12); }
+  if(m < 0){ y--; m += 12; }
+  var totalMonths = y * 12 + m;
+  var totalDays = dayDiff(b, today);
+  var next = new Date(today.getFullYear(), b.getMonth(), b.getDate());
+  if(dayDiff(today, next) < 0) next = new Date(today.getFullYear() + 1, b.getMonth(), b.getDate());
+  var toBirthday = dayDiff(today, next);
+  var zodiac = ZODIAC[((b.getFullYear() - 4) % 12 + 12) % 12];
+
+  kv.innerHTML =
+    '<b>周岁</b><span>' + y + ' 岁 ' + m + ' 个月 ' + d + ' 天</span>' +
+    '<b>月龄</b><span>' + totalMonths + ' 个月</span>' +
+    '<b>总天数</b><span>' + totalDays + ' 天</span>' +
+    '<b>周数</b><span>' + (totalDays / 7).toFixed(1) + ' 周</span>' +
+    '<b>生肖</b><span>' + zodiac + '（按年份）</span>' +
+    '<b>下次生日</b><span>' + ymd(next) + ' ' + WEEK[next.getDay()] + '，还有 ' + toBirthday + ' 天</span>' +
+    '<b>出生当天</b><span>' + fullDate(b) + '</span>';
+}
+
+$('d1').value = todayStr();
+$('d2').value = todayStr();
+$('d3').value = todayStr();
+$('birth').value = '2000-01-01';
+$('today2').addEventListener('click', function(){ $('d2').value = todayStr(); calcGap(); });
+$('demoBirth').addEventListener('click', function(){ $('birth').value = '2000-01-01'; calcAge(); });
+
+['d1', 'd2'].forEach(function(id){ $(id).addEventListener('change', calcGap); $(id).addEventListener('input', calcGap); });
+['d3', 'num', 'unit', 'dir'].forEach(function(id){
+  $(id).addEventListener('change', calcAdd);
+  $(id).addEventListener('input', calcAdd);
+});
+$('birth').addEventListener('change', calcAge);
+$('birth').addEventListener('input', calcAge);
+
+calcGap();
+calcAdd();
+calcAge();
+</script>
+</body>
+</html>

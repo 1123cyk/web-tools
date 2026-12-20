@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>随机抽签 · 骰子</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:110px}
+.field>span{font-size:12px;color:var(--muted)}
+textarea,input[type=text],input[type=number],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+textarea{min-height:120px;resize:vertical;line-height:1.7}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:13px;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600;padding:11px 22px;font-size:14px}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+label.chk{display:inline-flex;align-items:center;gap:6px;color:var(--text2);font-size:13px;cursor:pointer}
+.pick{background:linear-gradient(180deg,var(--soft),transparent);border:1px solid var(--line);border-radius:14px;padding:22px 18px;text-align:center;margin-top:14px;min-height:96px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.pick .names{font-size:26px;font-weight:700;font-family:var(--mono);word-break:break-all;line-height:1.5}
+.pick .hint{color:var(--muted);font-size:12px}
+.pick.rolling .names{color:var(--muted);opacity:.75}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;font-family:var(--mono);color:var(--text2)}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.dice{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.die{width:46px;height:46px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:19px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>随机抽签</em> · 名单 骰子 随机数</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>名单抽签</h2>
+    <div class="field" style="margin-bottom:10px">
+      <span>名单（每行一个，也可以用逗号、顿号分隔）</span>
+      <textarea id="names" spellcheck="false">张三
+李四
+王五
+赵六
+钱七
+孙八</textarea>
+    </div>
+    <div class="row">
+      <div class="field" style="max-width:130px"><span>抽取人数</span><input id="count" type="number" value="1" min="1"></div>
+      <div class="field" style="max-width:220px;justify-content:flex-end"><label class="chk"><input id="uniq" type="checkbox" checked>不重复（同一人不连抽）</label></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button class="primary" id="draw">开始抽签</button></div>
+    </div>
+    <div class="pick" id="pickBox">
+      <div class="names" id="pickOut">准备好了吗</div>
+      <div class="hint" id="pickHint">点「开始抽签」，结果会在这里出现</div>
+    </div>
+    <div class="chips" id="hist"></div>
+  </div>
+
+  <div class="card">
+    <h2>掷骰子</h2>
+    <div class="row">
+      <div class="field" style="max-width:130px"><span>每颗面数</span><input id="faces" type="number" value="6" min="2" max="100"></div>
+      <div class="field" style="max-width:130px"><span>骰子个数</span><input id="dcount" type="number" value="2" min="1" max="20"></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button id="roll">掷一次</button></div>
+    </div>
+    <div class="dice" id="diceOut"></div>
+    <p class="tip" id="diceSum" style="margin-top:10px">—</p>
+  </div>
+
+  <div class="card">
+    <h2>随机数</h2>
+    <div class="row">
+      <div class="field"><span>最小值</span><input id="rmin" type="number" value="1"></div>
+      <div class="field"><span>最大值</span><input id="rmax" type="number" value="100"></div>
+      <div class="field" style="max-width:130px"><span>生成个数</span><input id="rnum" type="number" value="5" min="1" max="100"></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button id="rgen">生成</button></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button id="coin">抛硬币</button></div>
+    </div>
+    <div class="chips" id="randOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">随机源优先使用浏览器的 crypto.getRandomValues（加密级），不支持时退回 Math.random。抽签过程完全在本地完成，名单不会上传。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var drawing = false, hist = [];
+
+function rand(max){
+  if(max <= 0) return 0;
+  if(window.crypto && crypto.getRandomValues){
+    var a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+
+function parseNames(){
+  return $('names').value.split(/[\n,，、;；]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s; });
+}
+
+function toast(msg){
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(function(){ t.classList.remove('show'); }, 1400);
+}
+
+function drawOnce(list, count, uniq){
+  var pool = list.slice();
+  var out = [];
+  var n = Math.min(count, uniq ? pool.length : 999);
+  if(uniq){
+    for(var i = 0; i < n; i++){
+      var idx = rand(pool.length);
+      out.push(pool[idx]);
+      pool.splice(idx, 1);
+    }
+  } else {
+    for(var j = 0; j < n; j++) out.push(pool[rand(pool.length)]);
+  }
+  return out;
+}
+
+$('draw').addEventListener('click', function(){
+  if(drawing) return;
+  var list = parseNames();
+  if(list.length === 0){ toast('名单是空的'); return; }
+  var count = Math.max(1, parseInt($('count').value, 10) || 1);
+  var uniq = $('uniq').checked;
+  if(uniq && count > list.length){ toast('不重复抽取最多 ' + list.length + ' 人'); count = list.length; }
+
+  drawing = true;
+  $('pickBox').classList.add('rolling');
+  $('pickHint').textContent = '抽取中…';
+  var ticks = 0;
+  var timer = setInterval(function(){
+    var tmp = drawOnce(list, 1, false);
+    $('pickOut').textContent = tmp[0] || '…';
+    ticks++;
+    if(ticks >= 10){
+      clearInterval(timer);
+      var res = drawOnce(list, count, uniq);
+      $('pickBox').classList.remove('rolling');
+      $('pickOut').textContent = res.join('  ·  ');
+      $('pickHint').textContent = '共 ' + res.length + ' 个 · ' + new Date().toLocaleTimeString('zh-CN');
+      hist.unshift(res.join(' / '));
+      hist = hist.slice(0, 6);
+      $('hist').innerHTML = hist.map(function(h){ return '<span class="chip">' + h + '</span>'; }).join('');
+      drawing = false;
+    }
+  }, 70);
+});
+
+$('roll').addEventListener('click', function(){
+  var f = Math.max(2, Math.min(100, parseInt($('faces').value, 10) || 6));
+  var c = Math.max(1, Math.min(20, parseInt($('dcount').value, 10) || 1));
+  var vals = [], sum = 0, html = '';
+  for(var i = 0; i < c; i++){
+    var v = rand(f) + 1;
+    vals.push(v); sum += v;
+    html += '<div class="die">' + v + '</div>';
+  }
+  $('diceOut').innerHTML = html;
+  $('diceSum').textContent = c + ' 颗 ' + f + ' 面骰：' + vals.join(' + ') + ' = ' + sum
+    + (c > 1 ? '，平均 ' + (sum / c).toFixed(2) : '');
+});
+
+$('rgen').addEventListener('click', function(){
+  var lo = parseInt($('rmin').value, 10), hi = parseInt($('rmax').value, 10);
+  var n = Math.max(1, Math.min(100, parseInt($('rnum').value, 10) || 1));
+  if(!isFinite(lo) || !isFinite(hi)){ toast('请填写范围'); return; }
+  if(lo > hi){ var t = lo; lo = hi; hi = t; }
+  var out = [];
+  for(var i = 0; i < n; i++) out.push(lo + rand(hi - lo + 1));
+  $('randOut').innerHTML = out.map(function(v){ return '<span class="chip">' + v + '</span>'; }).join('');
+});
+
+$('coin').addEventListener('click', function(){
+  var heads = rand(2) === 0;
+  $('randOut').innerHTML = '<span class="chip" style="font-size:14px;padding:6px 16px">' + (heads ? '正面（字）' : '反面（花）') + '</span>';
+});
+
+$('roll').click();
+$('rgen').click();
+</script>
+</body>
+</html>

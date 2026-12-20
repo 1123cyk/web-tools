@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>正则测试器</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mark:#fde68a;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24;--mark:#a16207}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:120px}
+.field>span{font-size:12px;color:var(--muted)}
+textarea,input[type=text],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+textarea{min-height:130px;resize:vertical;line-height:1.7}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+.patternWrap{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 0 0 10px;font-family:var(--mono);font-size:13px}
+.patternWrap input{border:none;background:transparent;padding:10px 4px;box-shadow:none}
+.patternWrap input:focus{box-shadow:none}
+.patternWrap .slash{color:var(--muted)}
+.flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.flag{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 11px;font-size:12.5px;font-family:var(--mono);cursor:pointer;color:var(--text2);user-select:none}
+.flag.on{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+button{font-family:inherit;font-size:12.5px;border-radius:9px;padding:8px 13px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+.hl{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-family:var(--mono);font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto}
+.hl mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+.status{font-size:12.5px;font-family:var(--mono);margin-top:10px;color:var(--muted);line-height:1.7;white-space:pre-wrap}
+.status.err{color:var(--danger)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px;margin-top:10px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;word-break:break-word}
+th{color:var(--muted);font-weight:500;font-size:12px}
+td.idx{width:38px;color:var(--muted)}
+td.pos{width:70px;color:var(--muted);white-space:nowrap}
+.grp{display:block;color:var(--muted);font-size:11.5px}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>正则测试器</em> · 匹配 高亮 替换</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>表达式</h2>
+    <div class="patternWrap">
+      <span class="slash">/</span>
+      <input id="pat" type="text" value="\b\w+@\w+\.\w+\b" spellcheck="false" placeholder="正则表达式，不用写两侧的 /">
+      <span class="slash" id="flagShow">/gi</span>
+    </div>
+    <div class="flags" id="flags"></div>
+    <div class="row" style="margin-top:12px">
+      <select id="tpl" style="max-width:220px">
+        <option value="">常用模板…</option>
+        <option value="email">邮箱</option>
+        <option value="phone">手机号（中国大陆）</option>
+        <option value="url">URL</option>
+        <option value="idcard">身份证号</option>
+        <option value="date">日期 YYYY-MM-DD</option>
+        <option value="ip">IPv4</option>
+        <option value="cn">中文字符</option>
+        <option value="num">数字（含小数）</option>
+        <option value="html">HTML 标签</option>
+      </select>
+      <button id="demo1">示例：邮箱</button>
+      <button id="demo2">示例：日期</button>
+    </div>
+    <div class="status" id="status">—</div>
+  </div>
+
+  <div class="card">
+    <h2>测试文本</h2>
+    <textarea id="text" spellcheck="false"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>匹配高亮 <span class="muted" id="hlHint"></span></h2>
+    <div class="hl" id="hl"></div>
+  </div>
+
+  <div class="card">
+    <h2>匹配明细</h2>
+    <table id="matches"></table>
+  </div>
+
+  <div class="card">
+    <h2>替换</h2>
+    <div class="row">
+      <div class="field" style="flex:2"><span>替换为（支持 $1 $2 $&amp; 与 $&lt;name&gt;）</span><input id="rep" type="text" value="" placeholder="留空表示删除匹配内容"></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button class="primary" id="doRep">替换</button></div>
+    </div>
+    <textarea id="repOut" readonly style="margin-top:10px;min-height:100px"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">
+      标志位：<span class="mono">g</span> 全局、<span class="mono">i</span> 忽略大小写、<span class="mono">m</span> 多行（^ $ 匹配每行）、<span class="mono">s</span> 让 <span class="mono">.</span> 匹配换行、<span class="mono">u</span> Unicode 模式（支持中文与 emoji）。<br>
+      替换里 <span class="mono">$1</span> 表示第一个分组，<span class="mono">$&amp;</span> 表示整个匹配，<span class="mono">$&lt;name&gt;</span> 表示命名分组。只在本地计算。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var activeFlags = {g: true, i: true, m: false, s: false, u: false};
+
+var FLAG_INFO = {
+  g: '全局匹配',
+  i: '忽略大小写',
+  m: '多行模式',
+  s: '. 匹配换行',
+  u: 'Unicode'
+};
+
+function toast(m){
+  var t = $('toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1400);
+}
+
+function buildFlags(){
+  var html = '';
+  for(var k in FLAG_INFO){
+    html += '<span class="flag' + (activeFlags[k] ? ' on' : '') + '" data-f="' + k + '" title="' + FLAG_INFO[k] + '">' + k + ' · ' + FLAG_INFO[k] + '</span>';
+  }
+  $('flags').innerHTML = html;
+  var s = '';
+  for(var f in activeFlags) if(activeFlags[f]) s += f;
+  $('flagShow').textContent = '/' + s;
+}
+
+function esc(s){
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function getRegex(){
+  var src = $('pat').value;
+  var s = '';
+  for(var f in activeFlags) if(activeFlags[f]) s += f;
+  return new RegExp(src, s);
+}
+
+function run(){
+  var text = $('text').value;
+  var re;
+  try { re = getRegex(); }
+  catch(e){
+    $('status').className = 'status err';
+    $('status').textContent = '✗ 表达式有误：' + e.message;
+    $('hl').innerHTML = esc(text);
+    $('matches').innerHTML = '';
+    $('hlHint').textContent = '';
+    return;
+  }
+
+  var t0 = performance.now();
+  var list = [], guard = 0;
+  if(activeFlags.g){
+    var m;
+    while((m = re.exec(text)) !== null && guard++ < 5000){
+      list.push(m);
+      if(m[0] === '') re.lastIndex++;
+    }
+  } else {
+    var one = re.exec(text);
+    if(one) list.push(one);
+  }
+  var cost = (performance.now() - t0).toFixed(1);
+
+  var html = '', last = 0;
+  for(var i = 0; i < list.length; i++){
+    var mm = list[i];
+    if(mm.index > last) html += esc(text.slice(last, mm.index));
+    html += '<mark>' + esc(mm[0]) + '</mark>';
+    last = mm.index + mm[0].length;
+  }
+  html += esc(text.slice(last));
+  $('hl').innerHTML = html || '<span class="muted">（没有文本内容）</span>';
+  $('hlHint').textContent = list.length ? '· 共 ' + list.length + ' 处' : '';
+
+  var rows = '<tr><th>#</th><th>位置</th><th>匹配内容 / 分组</th></tr>';
+  if(list.length === 0){
+    rows += '<tr><td colspan="3" class="muted">没有匹配到内容</td></tr>';
+  }
+  for(var j = 0; j < list.length && j < 200; j++){
+    var mm2 = list[j];
+    var inner = '<span class="mono">' + (mm2[0] === '' ? '<span class="muted">（空匹配）</span>' : esc(mm2[0])) + '</span>';
+    for(var g = 1; g < mm2.length; g++){
+      inner += '<span class="grp">$' + g + '：' + (mm2[g] === undefined ? 'undefined' : esc(mm2[g])) + '</span>';
+    }
+    if(mm2.groups){
+      for(var name in mm2.groups){
+        inner += '<span class="grp">&lt;' + esc(name) + '&gt;：' + esc(mm2.groups[name]) + '</span>';
+      }
+    }
+    rows += '<tr><td class="idx">' + (j + 1) + '</td><td class="pos">' + mm2.index + '</td><td>' + inner + '</td></tr>';
+  }
+  if(list.length > 200) rows += '<tr><td colspan="3" class="muted">仅显示前 200 条（共 ' + list.length + ' 条）</td></tr>';
+  $('matches').innerHTML = rows;
+
+  $('status').className = 'status';
+  $('status').textContent = '✓ /' + $('pat').value + '/' + Object.keys(activeFlags).filter(function(k){ return activeFlags[k]; }).join('')
+    + ' · 匹配 ' + list.length + ' 处 · 耗时 ' + cost + ' ms · 文本 ' + text.length + ' 字符';
+}
+
+function doReplace(){
+  var text = $('text').value;
+  var re;
+  try { re = getRegex(); }
+  catch(e){ toast('表达式有误'); return; }
+  try {
+    var flags = '';
+    for(var f in activeFlags) if(activeFlags[f]) flags += f;
+    if(flags.indexOf('g') < 0) flags += 'g';
+    var re2 = new RegExp($('pat').value, flags);
+    $('repOut').value = text.replace(re2, $('rep').value);
+  } catch(e){ toast('替换失败：' + e.message); }
+}
+
+$('flags').addEventListener('click', function(e){
+  var el = e.target.closest('.flag');
+  if(!el) return;
+  var k = el.getAttribute('data-f');
+  activeFlags[k] = !activeFlags[k];
+  buildFlags();
+  run();
+});
+
+$('pat').addEventListener('input', run);
+$('text').addEventListener('input', run);
+$('doRep').addEventListener('click', doReplace);
+$('rep').addEventListener('input', doReplace);
+
+var TPL = {
+  email: ['\\b[\\w.+-]+@[\\w-]+\\.[\\w.]+\\b', 'i', '联系我：hello@example.com，备用 support@1123cyk.dev，无效的 a@b'],
+  phone: ['1[3-9]\\d{9}', 'g', '客服 13800138000，备用 15912345678，座机 010-12345678'],
+  url: ['https?://[\\w.-]+(?:/[\\w./?%&=#-]*)?', 'gi', '访问 https://1123cyk.github.io/web-tools/ 或 http://example.com/a?b=1 看看'],
+  idcard: ['[1-9]\\d{5}(?:19|20)\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])\\d{3}[\\dXx]', 'g', '身份证 11010519900307123X，另一个错误的 123456789012345'],
+  date: ['(\\d{4})-(\\d{2})-(\\d{2})', 'g', '开始 2026-12-20，结束 2027-01-05，记录于 2026-01-01'],
+  ip: ['\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b', 'g', '本地 127.0.0.1，网关 192.168.1.1，错误 999.1.1.1'],
+  cn: ['[\\u4e00-\\u9fa5]+', 'g', 'Hello 世界，这是中文 test 混合内容'],
+  num: ['-?\\d+(?:\\.\\d+)?', 'g', '温度 -3.5 度，价格 128 元，增长 12.75%'],
+  html: ['<\\/?([a-zA-Z][\\w-]*)[^>]*>', 'g', '<div class="a">内容</div><br/><span>文本</span>']
+};
+
+$('tpl').addEventListener('change', function(){
+  var key = this.value;
+  if(!key) return;
+  var t = TPL[key];
+  $('pat').value = t[0];
+  var flags = t[1];
+  for(var k in activeFlags) activeFlags[k] = flags.indexOf(k) >= 0;
+  $('text').value = t[2];
+  $('rep').value = '';
+  buildFlags();
+  run();
+});
+
+$('demo1').addEventListener('click', function(){
+  $('tpl').value = 'email';
+  $('tpl').dispatchEvent(new Event('change'));
+  $('rep').value = '[$&]';
+  doReplace();
+});
+$('demo2').addEventListener('click', function(){
+  $('tpl').value = 'date';
+  $('tpl').dispatchEvent(new Event('change'));
+  $('rep').value = '$3/$2/$1';
+  doReplace();
+});
+
+buildFlags();
+$('text').value = '联系我：hello@example.com，备用 support@1123cyk.dev，无效的 a@b';
+run();
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时间戳转换</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:120px}
+.field>span{font-size:12px;color:var(--muted)}
+input[type=text],input[type=number],input[type=datetime-local],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:12.5px;border-radius:9px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600;padding:9px 16px}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+.clock{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.stat .k{color:var(--muted);font-size:11.5px;margin-bottom:3px}
+.stat .v{font-family:var(--mono);font-size:16px;font-weight:600;word-break:break-all}
+.stat.hi{background:linear-gradient(180deg,var(--soft),transparent);border-color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-family:var(--mono);font-size:13px;align-items:baseline;margin-top:12px}
+.kv b{color:var(--muted);font-weight:500;white-space:nowrap}
+.zones{margin-top:12px;display:grid;gap:6px}
+.zone{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:12.5px;padding:6px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.zone em{font-style:normal;color:var(--muted)}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.err{color:var(--danger)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>时间戳转换</em> · Unix 时间 ⇄ 日期</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>现在</h2>
+    <div class="clock">
+      <div class="stat hi"><div class="k">秒级时间戳</div><div class="v" id="nowS">—</div></div>
+      <div class="stat"><div class="k">毫秒级时间戳</div><div class="v" id="nowMs">—</div></div>
+      <div class="stat"><div class="k">本地时间</div><div class="v" id="nowLocal" style="font-size:14px">—</div></div>
+      <div class="stat"><div class="k">UTC</div><div class="v" id="nowUtc" style="font-size:14px">—</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>时间戳 → 日期</h2>
+    <div class="row">
+      <div class="field" style="flex:2"><span>时间戳</span><input id="tsIn" type="text" value="" placeholder="例如 1766196000 或 1766196000000"></div>
+      <div class="field" style="max-width:170px"><span>单位</span><select id="tsUnit"><option value="auto">自动识别</option><option value="s">秒</option><option value="ms">毫秒</option></select></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button class="primary" id="tsBtn">转换</button></div>
+    </div>
+    <div class="kv" id="tsOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>日期 → 时间戳</h2>
+    <div class="row">
+      <div class="field" style="flex:2"><span>本地日期时间</span><input id="dtIn" type="datetime-local" step="1"></div>
+      <div class="field" style="flex:0;min-width:auto"><span>&nbsp;</span><button class="primary" id="dtBtn">转换</button></div>
+    </div>
+    <div class="kv" id="dtOut"></div>
+    <div class="row" style="margin-top:10px">
+      <button data-jump="now">现在</button>
+      <button data-jump="today">今天 0 点</button>
+      <button data-jump="tomorrow">明天 0 点</button>
+      <button data-jump="monday">本周一</button>
+      <button data-jump="month">本月 1 日</button>
+      <button data-jump="nextYear">明年元旦</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">
+      Unix 时间戳是从 1970-01-01 00:00:00 UTC 起算的秒数（或毫秒数）。10 位一般是秒，13 位是毫秒，自动识别按位数判断。<br>
+      后端接口常用秒，前端 Date.now() 是毫秒，两者换算 ×1000 / ÷1000。全部在本地计算。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+
+function pad(n){ return n < 10 ? '0' + n : '' + n; }
+function fmtLocal(d){
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' '
+    + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+function fmtLocalMs(d){
+  return fmtLocal(d) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+}
+function fmtUtc(d){
+  return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' '
+    + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()) + ' UTC';
+}
+function relative(d){
+  var diff = Math.round((d.getTime() - Date.now()) / 1000);
+  var a = Math.abs(diff), s;
+  if(a < 60) s = a + ' 秒';
+  else if(a < 3600) s = Math.round(a / 60) + ' 分钟';
+  else if(a < 86400) s = Math.round(a / 3600) + ' 小时';
+  else if(a < 2592000) s = Math.round(a / 86400) + ' 天';
+  else if(a < 31536000) s = (a / 2592000).toFixed(1) + ' 个月';
+  else s = (a / 31536000).toFixed(1) + ' 年';
+  return diff >= 0 ? s + '后' : s + '前';
+}
+function zoneTime(d, tz){
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    }).format(d);
+  } catch(e){ return '—'; }
+}
+function toast(m){
+  var t = $('toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1400);
+}
+function copy(text){
+  navigator.clipboard.writeText(text).then(function(){ toast('已复制 ' + text); }, function(){ toast('复制失败'); });
+}
+
+function tick(){
+  var now = new Date();
+  $('nowS').textContent = Math.floor(now.getTime() / 1000);
+  $('nowMs').textContent = now.getTime();
+  $('nowLocal').textContent = fmtLocal(now);
+  $('nowUtc').textContent = fmtUtc(now);
+}
+
+function tsToDate(){
+  var raw = $('tsIn').value.trim();
+  if(!raw){ $('tsOut').innerHTML = '<b>提示</b><span class="err">请输入时间戳</span>'; return; }
+  var n = Number(raw.replace(/[^\d.-]/g, ''));
+  if(!isFinite(n)){ $('tsOut').innerHTML = '<b>提示</b><span class="err">不是有效数字</span>'; return; }
+  var unit = $('tsUnit').value;
+  var isMs = unit === 'ms' || (unit === 'auto' && Math.abs(n) >= 1e12);
+  var ms = isMs ? n : n * 1000;
+  if(Math.abs(ms) > 8.64e15){ $('tsOut').innerHTML = '<b>提示</b><span class="err">超出可表示范围</span>'; return; }
+  var d = new Date(ms);
+  $('tsOut').innerHTML =
+    '<b>识别为</b><span>' + (isMs ? '毫秒级' : '秒级') + '</span>' +
+    '<b>本地时间</b><span>' + fmtLocalMs(d) + ' ' + WEEK[d.getDay()] + '</span>' +
+    '<b>ISO 8601</b><span>' + d.toISOString() + '</span>' +
+    '<b>UTC</b><span>' + fmtUtc(d) + '</span>' +
+    '<b>相对现在</b><span>' + relative(d) + '</span>' +
+    '<b>秒 / 毫秒</b><span>' + Math.floor(ms / 1000) + ' / ' + ms + '</span>';
+}
+
+function dateToTs(){
+  var v = $('dtIn').value;
+  if(!v){ $('dtOut').innerHTML = '<b>提示</b><span class="err">请选择日期时间</span>'; return; }
+  var d = new Date(v);
+  if(isNaN(d.getTime())){ $('dtOut').innerHTML = '<b>提示</b><span class="err">无法解析</span>'; return; }
+  var ms = d.getTime();
+  $('dtOut').innerHTML =
+    '<b>秒级</b><span>' + Math.floor(ms / 1000) + '</span>' +
+    '<b>毫秒级</b><span>' + ms + '</span>' +
+    '<b>本地时间</b><span>' + fmtLocalMs(d) + ' ' + WEEK[d.getDay()] + '</span>' +
+    '<b>ISO 8601</b><span>' + d.toISOString() + '</span>' +
+    '<b>相对现在</b><span>' + relative(d) + '</span>' +
+    '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">'
+      + '<button data-copy="' + Math.floor(ms / 1000) + '">复制秒</button>'
+      + '<button data-copy="' + ms + '">复制毫秒</button></div>';
+}
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button[data-copy]');
+  if(b) copy(b.getAttribute('data-copy'));
+});
+
+document.querySelectorAll('button[data-jump]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var k = b.getAttribute('data-jump');
+    var now = new Date();
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if(k === 'now') d = now;
+    if(k === 'tomorrow') d.setDate(d.getDate() + 1);
+    if(k === 'monday'){
+      var w = d.getDay();
+      var back = (w === 0) ? 6 : w - 1;
+      d.setDate(d.getDate() - back);
+    }
+    if(k === 'month') d = new Date(now.getFullYear(), now.getMonth(), 1);
+    if(k === 'nextYear') d = new Date(now.getFullYear() + 1, 0, 1);
+    var local = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T'
+      + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    $('dtIn').value = local;
+    dateToTs();
+    $('tsIn').value = Math.floor(d.getTime() / 1000);
+    tsToDate();
+  });
+});
+
+$('tsBtn').addEventListener('click', tsToDate);
+$('tsIn').addEventListener('input', tsToDate);
+$('tsUnit').addEventListener('change', tsToDate);
+$('dtBtn').addEventListener('click', dateToTs);
+$('dtIn').addEventListener('change', dateToTs);
+
+(function init(){
+  tick();
+  setInterval(tick, 1000);
+  var now = new Date();
+  var local = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T'
+    + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+  $('dtIn').value = local;
+  $('tsIn').value = Math.floor(now.getTime() / 1000);
+  tsToDate();
+  dateToTs();
+})();
+</script>
+</body>
+</html>
