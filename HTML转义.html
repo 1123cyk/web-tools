@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML 转义</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%;min-height:250px;resize:vertical;line-height:1.75}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:12.5px;border-radius:9px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+.grp .label{color:var(--muted);font-size:12px;margin:12px 0 6px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;font-family:var(--mono)}
+.hist{font-size:12px;color:var(--muted);margin-top:6px;font-family:var(--mono);min-height:18px}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>HTML 转义</em> · 实体 · 剥标签</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>操作</h2>
+    <div class="grp">
+      <div class="label">转义 / 反转义</div>
+      <div class="row">
+        <button data-op="escAll">转义 &amp; &lt; &gt; 引号</button>
+        <button data-op="escMin">只转义 &amp; &lt; &gt;</button>
+        <button data-op="unesc">反转义实体</button>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="label">HTML 处理</div>
+      <div class="row">
+        <button data-op="strip">剥掉 HTML 标签</button>
+        <button data-op="plain">提取纯文本</button>
+        <button data-op="minify">压缩 HTML 空白</button>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="label">字符串字面量</div>
+      <div class="row">
+        <button data-op="toJs">转成 JS 字符串</button>
+        <button data-op="fromJs">还原 JS 字符串</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="undo">↶ 撤销上一步</button>
+      <button id="reset">恢复原文</button>
+      <span class="hist" id="hist"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>文本</h2>
+    <textarea id="work" spellcheck="false" placeholder="贴 HTML 片段或含实体的文字"></textarea>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="copy">复制</button>
+      <button id="dl">下载 .txt</button>
+      <button id="demo">示例</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">
+      反转义支持常用命名实体（amp、lt、gt、quot、apos、nbsp、copy、reg、hellip、mdash、ldquo、rdquo 等）和数字实体 &#38;#65; / &#38;#x41; 两种写法。<br>
+      「提取纯文本」会先去掉 script/style，再剥标签、把 &amp;nbsp; 换成空格并压缩多余空白；「压缩 HTML 空白」只动标签之间的空白，不碰 &lt;pre&gt; 内部内容。全部在本地处理。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var stack = [], original = '';
+
+function toast(m){
+  var t = $('toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1300);
+}
+
+function push(label){
+  stack.push({text: $('work').value, label: label});
+  if(stack.length > 50) stack.shift();
+  renderHist();
+}
+
+function renderHist(){
+  var last = stack.length ? stack[stack.length - 1].label : '';
+  $('hist').textContent = stack.length ? ('可以撤销 ' + stack.length + ' 步 · 最近：' + last) : '还没有操作';
+}
+
+function stats(){
+  var v = $('work').value;
+  $('stats').textContent = Array.from(v).length + ' 字符 · ' + (v ? v.split('\n').length : 0) + ' 行';
+}
+
+function escAll(s){
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function escMin(s){
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+var NAMED = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0',
+  copy: '©', reg: '®', trade: '™', hellip: '…', mdash: '—', ndash: '–',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', bull: '•', middot: '·',
+  times: '×', divide: '÷', deg: '°', plusmn: '±', frac12: '½', frac14: '¼',
+  laquo: '«', raquo: '»', euro: '€', pound: '£', yen: '¥', sect: '§', para: '¶',
+  larr: '←', rarr: '→', uarr: '↑', darr: '↓', harr: '↔', infin: '∞', ne: '≠', le: '≤', ge: '≥'
+};
+
+function unescapeAll(s){
+  return s.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, function(m, body){
+    if(body.charAt(0) === '#'){
+      var code = body.charAt(1).toLowerCase() === 'x' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      if(!isNaN(code) && code > 0 && code <= 0x10FFFF){
+        try { return String.fromCodePoint(code); } catch(e){ return m; }
+      }
+      return m;
+    }
+    var key = body.toLowerCase();
+    return NAMED.hasOwnProperty(key) ? NAMED[key] : m;
+  });
+}
+
+function stripTags(s){
+  return s.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, '');
+}
+
+function toJs(s){
+  return s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+}
+
+function fromJs(s){
+  return s.replace(/\\(n|r|t|'|"|\\|\/)/g, function(m, c){
+    if(c === 'n') return '\n';
+    if(c === 'r') return '\r';
+    if(c === 't') return '\t';
+    if(c === '\\') return '\\';
+    return c;
+  });
+}
+
+var OPS = {
+  'escAll': {name: '完整转义', fn: escAll},
+  'escMin': {name: '最小转义', fn: escMin},
+  'unesc': {name: '反转义', fn: function(s){ return unescapeAll(s); }},
+  'strip': {name: '剥标签', fn: stripTags},
+  'plain': {name: '提取纯文本', fn: function(s){
+    return unescapeAll(stripTags(s)).replace(/\u00A0/g, ' ').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  }},
+  'minify': {name: '压缩空白', fn: function(s){
+    var pre = [], n = 0;
+    var t = s.replace(/<pre[\s\S]*?<\/pre>/gi, function(m){ pre.push(m); return '\u0000P' + (n++) + '\u0000'; });
+    t = t.replace(/>\s+</g, '><').replace(/[ \t]{2,}/g, ' ').trim();
+    return t.replace(/\u0000P(\d+)\u0000/g, function(m, i){ return pre[+i]; });
+  }},
+  'toJs': {name: '转 JS 字符串', fn: function(s){ return "'" + toJs(s) + "'"; }},
+  'fromJs': {name: '还原 JS 字符串', fn: function(s){
+    var t = s.trim();
+    if((t.charAt(0) === "'" && t.charAt(t.length - 1) === "'") || (t.charAt(0) === '"' && t.charAt(t.length - 1) === '"')) t = t.slice(1, -1);
+    return fromJs(t);
+  }}
+};
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button[data-op]');
+  if(!b) return;
+  if(!$('work').value.length){ toast('文本是空的'); return; }
+  var op = OPS[b.getAttribute('data-op')];
+  if(!op) return;
+  var before = $('work').value;
+  var after = op.fn(before);
+  if(after === before){ toast('这一步没有变化'); return; }
+  push(op.name);
+  $('work').value = after;
+  stats();
+});
+
+$('undo').addEventListener('click', function(){
+  var h = stack.pop();
+  if(!h){ toast('没有可撤销的操作'); return; }
+  $('work').value = h.text;
+  renderHist(); stats();
+});
+
+$('reset').addEventListener('click', function(){
+  if(!original){ toast('还没有原文'); return; }
+  push('恢复原文');
+  $('work').value = original;
+  stats();
+});
+
+$('work').addEventListener('input', stats);
+
+$('copy').addEventListener('click', function(){
+  var v = $('work').value;
+  if(!v){ toast('没有内容'); return; }
+  navigator.clipboard.writeText(v).then(function(){ toast('已复制'); }, function(){ toast('复制失败'); });
+});
+
+$('dl').addEventListener('click', function(){
+  var v = $('work').value;
+  if(!v){ toast('没有内容'); return; }
+  var blob = new Blob([v], {type: 'text/plain;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'html-text.txt';
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+});
+
+$('demo').addEventListener('click', function(){
+  $('work').value = '<div class="card"><h3>小工具合集</h3><p>所有计算都在本地完成 &amp; 不上传数据。</p><a href="https://example.com">链接 &hellip;</a></div>';
+  original = $('work').value;
+  stack = [];
+  renderHist(); stats();
+});
+
+$('demo').click();
+</script>
+</body>
+</html>

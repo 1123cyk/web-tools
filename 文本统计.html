@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文本统计</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%;min-height:200px;resize:vertical;line-height:1.7}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:12.5px;border-radius:9px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.stat .k{color:var(--muted);font-size:11.5px;margin-bottom:3px}
+.stat .v{font-family:var(--mono);font-size:17px;font-weight:600;word-break:break-all}
+.stat.hi{background:linear-gradient(180deg,var(--soft),transparent);border-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.rank{font-family:var(--mono);font-size:12.5px}
+.rankRow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rankRow .ch{min-width:40px;text-align:center;padding:1px 6px;border-radius:6px;background:var(--soft);color:var(--accent);font-weight:600}
+.rankRow .bar{flex:1;height:8px;border-radius:999px;background:var(--soft);overflow:hidden}
+.rankRow .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.rankRow .n{color:var(--muted);min-width:34px;text-align:right}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>文本统计</em> · 字数 行数 词频</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>文本</h2>
+    <textarea id="txt" spellcheck="false" placeholder="粘贴或输入文字，统计实时更新"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="demo">示例文本</button>
+      <button id="clear">清空</button>
+      <button id="copyStats">复制统计结果</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>基础统计</h2>
+    <div class="stats" id="base"></div>
+  </div>
+
+  <div class="two">
+    <div class="card" style="margin-bottom:0">
+      <h2>高频字符 Top 10</h2>
+      <div class="rank" id="topChars"><span class="muted">输入文字后显示</span></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <h2>高频词 Top 10</h2>
+      <div class="rank" id="topWords"><span class="muted">输入文字后显示</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>说明</h2>
+    <p class="tip">
+      字符数按 Unicode 码点统计（emoji 算 1 个），换行算 1 个字符；字节数按 UTF-8 计算，一个汉字 3 字节。<br>
+      阅读时长按中文 400 字/分钟、英文 200 词/分钟估算。高频词里英文按单词、中文按相邻双字（如「我们」「工具」）统计，用来快速看关键词。全部在本地计算。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+
+function toast(m){
+  var t = $('toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1300);
+}
+
+function utf8Bytes(s){
+  try { return new TextEncoder().encode(s).length; } catch(e){ return unescape(encodeURIComponent(s)).length; }
+}
+
+function topOf(map, n){
+  var arr = [];
+  for(var k in map) if(map.hasOwnProperty(k)) arr.push([k, map[k]]);
+  arr.sort(function(a, b){ return b[1] - a[1] || (a[0] < b[0] ? -1 : 1); });
+  return arr.slice(0, n);
+}
+
+function renderRank(box, list){
+  if(!list.length){ box.innerHTML = '<span class="muted">没有可统计的内容</span>'; return; }
+  var max = list[0][1] || 1;
+  var html = '';
+  for(var i = 0; i < list.length; i++){
+    var w = Math.max(3, Math.round(list[i][1] / max * 100));
+    var label = list[i][0].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if(label === ' ') label = '␠';
+    if(label === '\t') label = '⇥';
+    html += '<div class="rankRow"><span class="ch">' + label + '</span><span class="bar"><i style="width:' + w + '%"></i></span><span class="n">' + list[i][1] + '</span></div>';
+  }
+  box.innerHTML = html;
+}
+
+function calc(){
+  var text = $('txt').value;
+  var chars = Array.from(text).length;
+  var noWhite = Array.from(text.replace(/\s/g, '')).length;
+  var han = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+  var words = text.match(/[A-Za-z][A-Za-z'’-]*/g) || [];
+  var nums = text.match(/\d+(?:\.\d+)?/g) || [];
+  var puncts = text.match(/[，。！？；：、,.!?;:'"“”‘’()（）【】《》〈〉…—\-~·]/g) || [];
+  var lines = text.length ? text.split('\n') : [];
+  var nonEmpty = lines.filter(function(l){ return l.trim().length > 0; }).length;
+  var paras = text.split(/\n\s*\n/).filter(function(p){ return p.trim().length > 0; }).length;
+  var bytes = utf8Bytes(text);
+  var minutes = han / 400 + words.length / 200;
+  var readText = minutes < 1 ? (minutes > 0 ? Math.max(1, Math.round(minutes * 60)) + ' 秒' : '—') : minutes.toFixed(1) + ' 分钟';
+
+  var cards = [
+    {k: '字符数（含空格）', v: chars, hi: true},
+    {k: '字符数（不含空白）', v: noWhite},
+    {k: '汉字', v: han},
+    {k: '英文单词', v: words.length},
+    {k: '数字串', v: nums.length},
+    {k: '标点', v: puncts.length},
+    {k: '行数 / 非空行', v: lines.length + ' / ' + nonEmpty},
+    {k: '段落', v: paras},
+    {k: 'UTF-8 字节', v: bytes},
+    {k: '预计阅读', v: readText},
+    {k: '平均行长', v: lines.length ? Math.round(chars / lines.length) : 0}
+  ];
+  $('base').innerHTML = cards.map(function(c){
+    return '<div class="stat' + (c.hi ? ' hi' : '') + '"><div class="k">' + c.k + '</div><div class="v">' + c.v + '</div></div>';
+  }).join('');
+
+  var charMap = {};
+  Array.from(text).forEach(function(ch){
+    if(/\s/.test(ch)) return;
+    charMap[ch] = (charMap[ch] || 0) + 1;
+  });
+  renderRank($('topChars'), topOf(charMap, 10));
+
+  var wordMap = {};
+  words.forEach(function(w){
+    var k = w.toLowerCase();
+    wordMap[k] = (wordMap[k] || 0) + 1;
+  });
+  var hanStr = (text.match(/[\u4e00-\u9fa5]+/g) || []).join('|');
+  hanStr.split('|').forEach(function(seg){
+    for(var i = 0; i + 1 < seg.length; i++){
+      var bg = seg.substr(i, 2);
+      wordMap[bg] = (wordMap[bg] || 0) + 1;
+    }
+  });
+  var merged = {};
+  for(var k2 in wordMap) if(wordMap[k2] > 1) merged[k2] = wordMap[k2];
+  renderRank($('topWords'), topOf(Object.keys(merged).length ? merged : wordMap, 10));
+}
+
+$('txt').addEventListener('input', calc);
+
+$('demo').addEventListener('click', function(){
+  $('txt').value = 'Web Tools 是一个纯前端小工具合集，所有计算都在浏览器本地完成，不上传任何数据。\n把常用的编码转换、文本处理、图片处理放在一个页面里，用起来更快。\nWeb Tools 也会持续增加新的工具，欢迎提建议。';
+  calc();
+});
+
+$('clear').addEventListener('click', function(){ $('txt').value = ''; calc(); });
+
+$('copyStats').addEventListener('click', function(){
+  var cards = [].slice.call(document.querySelectorAll('#base .stat')).map(function(el){
+    return el.querySelector('.k').textContent + '：' + el.querySelector('.v').textContent;
+  });
+  if($('txt').value.trim()) cards.push('—— 高频词 ——');
+  var words = [].slice.call(document.querySelectorAll('#topWords .rankRow')).map(function(el){
+    return el.querySelector('.ch').textContent + ' × ' + el.querySelector('.n').textContent;
+  });
+  var txt = cards.concat(words).join('\n');
+  navigator.clipboard.writeText(txt).then(function(){ toast('已复制'); }, function(){ toast('复制失败'); });
+});
+
+calc();
+</script>
+</body>
+</html>

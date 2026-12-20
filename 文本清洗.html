@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文本清洗 · 去重排序</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%;min-height:240px;resize:vertical;line-height:1.75}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:12.5px;border-radius:9px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+.grp .label{color:var(--muted);font-size:12px;margin:12px 0 6px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;font-family:var(--mono)}
+.hist{font-size:12px;color:var(--muted);margin-top:6px;font-family:var(--mono);min-height:18px}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.muted{color:var(--muted);font-size:12px}
+.mono{font-family:var(--mono)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>文本清洗</em> · 去空行 去重 排序</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>操作</h2>
+    <div class="grp">
+      <div class="label">清理</div>
+      <div class="row">
+        <button data-op="trim">去每行首尾空格</button>
+        <button data-op="noBlank">去空行</button>
+        <button data-op="squeezeBlank">压缩连续空行</button>
+        <button data-op="noSpace">去掉所有空格</button>
+        <button data-op="oneLine">合并成一段</button>
+        <button data-op="stripHtml">删除 HTML 标签</button>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="label">去重与排序</div>
+      <div class="row">
+        <button data-op="dedupe">去重复行</button>
+        <button data-op="sortAsc">排序 A→Z</button>
+        <button data-op="sortDesc">排序 Z→A</button>
+        <button data-op="sortLen">按长度排序</button>
+        <button data-op="reverse">反转行序</button>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="label">格式</div>
+      <div class="row">
+        <button data-op="addNo">加行号</button>
+        <button data-op="delNo">去行号</button>
+        <button data-op="toList">转成 - 列表</button>
+        <button data-op="fromList">去掉列表符号</button>
+        <button data-op="quote">转成 &gt; 引用</button>
+        <button data-op="csvLine">合并成逗号分隔</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="undo">↶ 撤销上一步</button>
+      <button id="reset">恢复原文</button>
+      <span class="hist" id="hist"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>文本</h2>
+    <textarea id="work" spellcheck="false" placeholder="把要处理的文字贴进来，然后点上面的按钮"></textarea>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="copy">复制结果</button>
+      <button id="dl">下载 .txt</button>
+      <button id="demo">示例</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">
+      所有操作直接作用在下方文本上，可以连续组合（例如先「去空行」再「去重复行」再「排序」），每一步都能撤销。<br>
+      去重复行按完全相同的整行判断（区分大小写、忽略行首尾空格）。全部在本地处理。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var histStack = [], original = '';
+
+function toast(m){
+  var t = $('toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1300);
+}
+
+function lines(){ return $('work').value.split('\n'); }
+
+function snapshot(label){
+  histStack.push({text: $('work').value, label: label});
+  if(histStack.length > 40) histStack.shift();
+  renderHist();
+}
+
+function renderHist(){
+  var last = histStack.length ? histStack[histStack.length - 1].label : '';
+  $('hist').textContent = histStack.length ? ('可以撤销 ' + histStack.length + ' 步' + (last ? ' · 最近：' + last : '')) : '还没有操作';
+}
+
+function stats(){
+  var v = $('work').value;
+  var ls = v.split('\n');
+  var nonEmpty = ls.filter(function(l){ return l.trim().length > 0; }).length;
+  var uniq = {};
+  ls.forEach(function(l){ uniq[l.trim()] = 1; });
+  $('stats').textContent = ls.length + ' 行（非空 ' + nonEmpty + '） · ' + Array.from(v).length + ' 字符 · 去重后 ' + Object.keys(uniq).length + ' 行';
+}
+
+var OPS = {
+  'trim': {name: '去首尾空格', fn: function(){ return lines().map(function(l){ return l.trim(); }).join('\n'); }},
+  'noBlank': {name: '去空行', fn: function(){ return lines().filter(function(l){ return l.trim().length > 0; }).join('\n'); }},
+  'squeezeBlank': {name: '压缩空行', fn: function(){ return $('work').value.replace(/\n{3,}/g, '\n\n'); }},
+  'noSpace': {name: '去所有空格', fn: function(){ return $('work').value.replace(/[ \t\u3000]+/g, ''); }},
+  'oneLine': {name: '合并成一段', fn: function(){ return lines().map(function(l){ return l.trim(); }).filter(function(l){ return l; }).join(' '); }},
+  'stripHtml': {name: '删除 HTML 标签', fn: function(){ return $('work').value.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ''); }},
+  'dedupe': {name: '去重复行', fn: function(){
+    var seen = {}, out = [];
+    lines().forEach(function(l){
+      var k = l.trim();
+      if(seen[k]) return;
+      seen[k] = 1;
+      out.push(l);
+    });
+    return out.join('\n');
+  }},
+  'sortAsc': {name: '排序 A→Z', fn: function(){ return lines().slice().sort(function(a, b){ return a.localeCompare(b, 'zh-CN'); }).join('\n'); }},
+  'sortDesc': {name: '排序 Z→A', fn: function(){ return lines().slice().sort(function(a, b){ return b.localeCompare(a, 'zh-CN'); }).join('\n'); }},
+  'sortLen': {name: '按长度排序', fn: function(){ return lines().slice().sort(function(a, b){ return a.length - b.length; }).join('\n'); }},
+  'reverse': {name: '反转行序', fn: function(){ return lines().reverse().join('\n'); }},
+  'addNo': {name: '加行号', fn: function(){
+    var n = 0;
+    return lines().map(function(l){ n++; return n + '. ' + l; }).join('\n');
+  }},
+  'delNo': {name: '去行号', fn: function(){
+    return lines().map(function(l){ return l.replace(/^\s*\d+[.、)]\s*/, ''); }).join('\n');
+  }},
+  'toList': {name: '转成列表', fn: function(){
+    return lines().filter(function(l){ return l.trim(); }).map(function(l){ return '- ' + l.trim(); }).join('\n');
+  }},
+  'fromList': {name: '去掉列表符号', fn: function(){
+    return lines().map(function(l){ return l.replace(/^\s*(?:[-*+•]|\d+[.)])\s+/, ''); }).join('\n');
+  }},
+  'quote': {name: '转成引用', fn: function(){
+    return lines().map(function(l){ return l ? '> ' + l : '>'; }).join('\n');
+  }},
+  'csvLine': {name: '逗号分隔', fn: function(){
+    return lines().map(function(l){ return l.trim(); }).filter(function(l){ return l; }).join(', ');
+  }}
+};
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button[data-op]');
+  if(!b) return;
+  if(!$('work').value.length){ toast('文本是空的'); return; }
+  var op = OPS[b.getAttribute('data-op')];
+  if(!op) return;
+  var before = $('work').value;
+  var after = op.fn();
+  if(after === before){ toast('这一步没有变化'); return; }
+  snapshot(op.name);
+  $('work').value = after;
+  stats();
+});
+
+$('undo').addEventListener('click', function(){
+  var h = histStack.pop();
+  if(!h){ toast('没有可撤销的操作'); return; }
+  $('work').value = h.text;
+  renderHist();
+  stats();
+});
+
+$('reset').addEventListener('click', function(){
+  if(!original){ toast('还没有原文'); return; }
+  snapshot('恢复原文');
+  $('work').value = original;
+  stats();
+});
+
+$('work').addEventListener('input', stats);
+
+$('copy').addEventListener('click', function(){
+  var v = $('work').value;
+  if(!v){ toast('没有内容'); return; }
+  navigator.clipboard.writeText(v).then(function(){ toast('已复制'); }, function(){ toast('复制失败'); });
+});
+
+$('dl').addEventListener('click', function(){
+  var v = $('work').value;
+  if(!v){ toast('没有内容'); return; }
+  var blob = new Blob([v], {type: 'text/plain;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cleaned.txt';
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+});
+
+$('demo').addEventListener('click', function(){
+  $('work').value = '  工具一：进制转换\n\n工具二：JSON 格式化\n工具一：进制转换\n\n\n  工具三：正则测试器  \n工具四：时间戳转换  ';
+  original = $('work').value;
+  histStack = [];
+  renderHist();
+  stats();
+});
+
+$('demo').click();
+</script>
+</body>
+</html>

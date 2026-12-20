@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全角半角 · 标点转换</title>
+<style>
+:root{--bg:#f2f4fa;--card:#fff;--text:#141726;--text2:#4b5268;--muted:#8a91a6;--line:#e4e7f1;--accent:#5457e8;--accent2:#7b61ff;--soft:#eef0ff;--ok:#0e9f6e;--danger:#dc2626;--warn:#d97706;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141824;--text:#e9ecf6;--text2:#aab2c8;--muted:#7d859c;--line:#232838;--soft:#1b2033;--accent:#8b8ffb;--accent2:#a78bfa;--ok:#34d399;--danger:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 18px 60px;background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.16),transparent 60%),radial-gradient(700px 420px at 92% 0%,rgba(56,189,248,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}
+h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{color:var(--muted);text-decoration:none;font-size:12.5px;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+.back:hover{color:var(--accent);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 14px 34px -32px rgba(23,26,66,.6)}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.03em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:13px;outline:none;width:100%;min-height:260px;resize:vertical;line-height:1.8}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+button{font-family:inherit;font-size:12.5px;border-radius:9px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+.grp .label{color:var(--muted);font-size:12px;margin:12px 0 6px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;font-family:var(--mono)}
+.hist{font-size:12px;color:var(--muted);margin-top:6px;font-family:var(--mono);min-height:18px}
+.tip{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--text);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><em>全角半角</em> · 中英标点转换为</h1>
+    <a class="back" href="./">← 返回首页</a>
+  </header>
+
+  <div class="card">
+    <h2>转换</h2>
+    <div class="grp">
+      <div class="label">宽窄</div>
+      <div class="row">
+        <button data-op="f2h">全角 → 半角</button>
+        <button data-op="h2f">半角 → 全角</button>
+        <button data-op="f2hSpace">全角空格 → 普通空格</button>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="label">标点</div>
+      <div class="row">
+        <button data-op="cn2en">中文标点 → 英文标点</button>
+        <button data-op="en2cn">英文标点 → 中文标点</button>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="label">空格与排版</div>
+      <div class="row">
+        <button data-op="squeeze">连续空格压成一个</button>
+        <button data-op="trimEnd">去掉行尾空格</button>
+        <button data-op="indent">段落首行缩进</button>
+        <button data-op="unindent">去掉首行缩进</button>
+        <button data-op="noZeroWidth">清除零宽字符</button>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="label">数字</div>
+      <div class="row">
+        <button data-op="thousand">加千分位</button>
+        <button data-op="unthousand">去掉千分位</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="undo">↶ 撤销上一步</button>
+      <button id="reset">恢复原文</button>
+      <span class="hist" id="hist"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>文本</h2>
+    <textarea id="work" spellcheck="false" placeholder="把文字贴进来，点上面的按钮转换"></textarea>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="copy">复制结果</button>
+      <button id="dl">下载 .txt</button>
+      <button id="demo">示例</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <p class="tip">
+      全角转半角按 ASCII 偏移处理（Ａ→A、１→1、！→!），不影响汉字；半角转全角只转 ASCII 可见字符，不把空格变成全角空格。<br>
+      「中文标点 → 英文标点」会把，。！？：；、以及中文引号、书名号、省略号换掉；反向转换按同样规则倒回，但英文句点紧跟数字（如 3.14）不会被乱换。<br>
+      千分位只处理整数部分，小数和年份之类请自行检查。全部在本地处理。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var stack = [], original = '';
+
+function toast(m){
+  var t = $('toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1300);
+}
+
+function push(label){
+  stack.push({text: $('work').value, label: label});
+  if(stack.length > 50) stack.shift();
+  renderHist();
+}
+
+function renderHist(){
+  var last = stack.length ? stack[stack.length - 1].label : '';
+  $('hist').textContent = stack.length ? ('可以撤销 ' + stack.length + ' 步 · 最近：' + last) : '还没有操作';
+}
+
+function stats(){
+  var v = $('work').value;
+  $('stats').textContent = Array.from(v).length + ' 字符 · ' + (v ? v.split('\n').length : 0) + ' 行';
+}
+
+function toHalf(s){
+  return s.replace(/[\uFF01-\uFF5E]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+          .replace(/\u3000/g, ' ');
+}
+
+function toFull(s){
+  return s.replace(/[\u0021-\u007E]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0xFEE0); });
+}
+
+var CN2EN = [
+  ['，', ','], ['。', '.'], ['！', '!'], ['？', '?'], ['：', ':'], ['；', ';'], ['、', ','],
+  ['“', '"'], ['”', '"'], ['‘', "'"], ['’', "'"], ['（', '('], ['）', ')'], ['【', '['], ['】', ']'],
+  ['《', '<'], ['》', '>'], ['〈', '<'], ['〉', '>'], ['…', '...'], ['—', '-'], ['～', '~'], ['·', '.'],
+  ['「', '"'], ['」', '"'], ['『', '"'], ['』', '"']
+];
+var EN2CN = [
+  [',', '，'], ['.', '。'], ['!', '！'], ['?', '？'], [':', '：'], [';', '；'],
+  ['(', '（'], [')', '）'], ['[', '【'], [']', '】']
+];
+
+function cnToEn(s){
+  for(var i = 0; i < CN2EN.length; i++) s = s.split(CN2EN[i][0]).join(CN2EN[i][1]);
+  return s;
+}
+
+function enToCn(s){
+  for(var i = 0; i < EN2CN.length; i++){
+    var from = EN2CN[i][0], to = EN2CN[i][1];
+    var esc = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    var re = new RegExp(esc + '(?![0-9])', 'g');
+    if(from === '.') re = /\.(?!\d)/g;
+    if(from === ',') re = /,(?!\d{3}\b)/g;
+    s = s.replace(re, to);
+  }
+  s = s.replace(/"/g, '“').replace(/'/g, '‘');
+  return s;
+}
+
+var OPS = {
+  'f2h': {name: '全角→半角', fn: toHalf},
+  'h2f': {name: '半角→全角', fn: toFull},
+  'f2hSpace': {name: '全角空格→空格', fn: function(s){ return s.replace(/\u3000/g, ' '); }},
+  'cn2en': {name: '中文标点→英文', fn: cnToEn},
+  'en2cn': {name: '英文标点→中文', fn: enToCn},
+  'squeeze': {name: '压缩空格', fn: function(s){ return s.replace(/[ \t]{2,}/g, ' '); }},
+  'trimEnd': {name: '去行尾空格', fn: function(s){ return s.split('\n').map(function(l){ return l.replace(/[ \t]+$/, ''); }).join('\n'); }},
+  'indent': {name: '首行缩进', fn: function(s){
+    return s.split('\n').map(function(l){
+      if(!l.trim()) return l;
+      return '　　' + l.replace(/^[　 ]+/, '');
+    }).join('\n');
+  }},
+  'unindent': {name: '去首行缩进', fn: function(s){
+    return s.split('\n').map(function(l){ return l.replace(/^[　 ]{1,4}/, ''); }).join('\n');
+  }},
+  'noZeroWidth': {name: '清零宽字符', fn: function(s){
+    return s.replace(/[\u200B-\u200F\u2028\u2029\uFEFF\u00AD]/g, '');
+  }},
+  'thousand': {name: '加千分位', fn: function(s){
+    return s.replace(/\b(\d{4,})(?![\d.])/g, function(m){
+      return m.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    });
+  }},
+  'unthousand': {name: '去千分位', fn: function(s){
+    return s.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  }}
+};
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button[data-op]');
+  if(!b) return;
+  if(!$('work').value.length){ toast('文本是空的'); return; }
+  var op = OPS[b.getAttribute('data-op')];
+  if(!op) return;
+  var before = $('work').value;
+  var after = op.fn(before);
+  if(after === before){ toast('这一步没有变化'); return; }
+  push(op.name);
+  $('work').value = after;
+  stats();
+});
+
+$('undo').addEventListener('click', function(){
+  var h = stack.pop();
+  if(!h){ toast('没有可撤销的操作'); return; }
+  $('work').value = h.text;
+  renderHist();
+  stats();
+});
+
+$('reset').addEventListener('click', function(){
+  if(!original){ toast('还没有原文'); return; }
+  push('恢复原文');
+  $('work').value = original;
+  stats();
+});
+
+$('work').addEventListener('input', stats);
+
+$('copy').addEventListener('click', function(){
+  var v = $('work').value;
+  if(!v){ toast('没有内容'); return; }
+  navigator.clipboard.writeText(v).then(function(){ toast('已复制'); }, function(){ toast('复制失败'); });
+});
+
+$('dl').addEventListener('click', function(){
+  var v = $('work').value;
+  if(!v){ toast('没有内容'); return; }
+  var blob = new Blob([v], {type: 'text/plain;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'converted.txt';
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+});
+
+$('demo').addEventListener('click', function(){
+  $('work').value = 'Ｗｅｂ　Ｔｏｏｌｓ　是一个小工具合集，所有计算都在本地完成。\n　　第二段文字带着全角空格和中文标点“引号”《书名号》以及１０００这个数字。';
+  original = $('work').value;
+  stack = [];
+  renderHist();
+  stats();
+});
+
+$('demo').click();
+</script>
+</body>
+</html>
